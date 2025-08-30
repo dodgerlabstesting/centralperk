@@ -1,14 +1,45 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
 import { menuItems, menuCategories, MenuItem } from '@/data/menu';
+import { Search, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown } from 'lucide-react';
 
 export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [quantities, setQuantities] = useState<{[key: string]: number}>({});
   const { addItem } = useCart();
+
+  const getCategoryIcon = (categoryId: string) => {
+    switch(categoryId) {
+      case 'coffee': return <Coffee className="w-4 h-4" />;
+      case 'pastries': return <Croissant className="w-4 h-4" />;
+      case 'sandwiches': return <Sandwich className="w-4 h-4" />;
+      case 'desserts': return <Cake className="w-4 h-4" />;
+      case 'beverages': return <GlassWater className="w-4 h-4" />;
+      default: return <Coffee className="w-4 h-4" />;
+    }
+  };
+
+  const getItemIcon = (categoryId: string) => {
+    switch(categoryId) {
+      case 'coffee': return <Coffee className="w-8 h-8" />;
+      case 'pastries': return <Croissant className="w-8 h-8" />;
+      case 'sandwiches': return <Sandwich className="w-8 h-8" />;
+      case 'desserts': return <Cake className="w-8 h-8" />;
+      case 'beverages': return <GlassWater className="w-8 h-8" />;
+      default: return <Coffee className="w-8 h-8" />;
+    }
+  };
+
+  const updateQuantity = (itemId: string, change: number) => {
+    setQuantities(prev => ({
+      ...prev,
+      [itemId]: Math.max(0, (prev[itemId] || 0) + change)
+    }));
+  };
 
   const filteredItems = menuItems.filter(item => {
     const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
@@ -22,169 +53,194 @@ export default function MenuPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20">
+      <div className="px-4 py-6">
         
         {/* Header */}
-        <motion.div 
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12"
-        >
-          <h1 className="text-4xl md:text-6xl font-bold text-orange-800 mb-4">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-orange-800 mb-3">
             Our Menu
           </h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            From Ross&apos;s paleontology pick-me-ups to Joey&apos;s hearty subs - we&apos;ve got something for everyone!
+          <p className="text-gray-600 text-sm leading-relaxed">
+            From Ross&apos;s paleontology pick-me-ups to Joey&apos;s hearty subs!
           </p>
-        </motion.div>
+        </div>
 
         {/* Search Bar */}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="mb-8"
-        >
-          <div className="max-w-md mx-auto">
-            <input
-              type="text"
-              placeholder="Search menu items..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-4 py-3 rounded-lg border-2 border-orange-200 focus:border-orange-500 focus:outline-none text-gray-700 bg-white shadow-sm"
-            />
-          </div>
-        </motion.div>
+        <div className="mb-6 relative">
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <input
+            type="text"
+            placeholder="Search for coffee, pastries..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-12 pr-4 py-4 rounded-2xl border-0 focus:outline-none text-gray-700 bg-white shadow-lg focus:shadow-xl transition-all duration-300"
+          />
+        </div>
 
-        {/* Category Filter */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-wrap justify-center gap-4 mb-12"
-        >
-          <button
-            onClick={() => setSelectedCategory('all')}
-            className={`px-6 py-3 rounded-full font-semibold transition-all duration-300 ${
-              selectedCategory === 'all'
-                ? 'bg-orange-500 text-white shadow-lg'
-                : 'bg-white text-orange-500 border-2 border-orange-500 hover:bg-orange-50'
-            }`}
-          >
-            🍽️ All Items
-          </button>
-          {menuCategories.map((category) => (
-            <button
-              key={category.id}
-              onClick={() => setSelectedCategory(category.id)}
-              className={`px-6 py-3 rounded-full font-semibold transition-all duration-300 ${
-                selectedCategory === category.id
+        {/* Category Filter - Horizontal Scroll */}
+        <div className="mb-8 overflow-x-auto scrollbar-hide">
+          <div className="flex space-x-3 pb-2" style={{ minWidth: 'max-content' }}>
+            <motion.button
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setSelectedCategory('all')}
+              className={`px-6 py-3 rounded-2xl font-medium whitespace-nowrap transition-all duration-300 flex items-center gap-2 ${
+                selectedCategory === 'all'
                   ? 'bg-orange-500 text-white shadow-lg'
-                  : 'bg-white text-orange-500 border-2 border-orange-500 hover:bg-orange-50'
+                  : 'bg-white text-orange-500 border-2 border-orange-200'
               }`}
             >
-              {category.icon} {category.name}
-            </button>
-          ))}
-        </motion.div>
+              <ShoppingCart className="w-4 h-4" />
+              All
+            </motion.button>
+            {menuCategories.map((category) => (
+              <motion.button
+                key={category.id}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setSelectedCategory(category.id)}
+                className={`px-6 py-3 rounded-2xl font-medium whitespace-nowrap transition-all duration-300 flex items-center gap-2 ${
+                  selectedCategory === category.id
+                    ? 'bg-orange-500 text-white shadow-lg'
+                    : 'bg-white text-orange-500 border-2 border-orange-200'
+                }`}
+              >
+                {getCategoryIcon(category.id)}
+                {category.name}
+              </motion.button>
+            ))}
+          </div>
+        </div>
 
-        {/* Menu Items Grid */}
+        {/* Menu Items - Dynamic Grid */}
         <motion.div 
-          layout
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+          className="grid grid-cols-2 gap-4"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
         >
-          <AnimatePresence>
-            {filteredItems.map((item, index) => (
+          {filteredItems.map((item, index) => {
+            const quantity = quantities[item.id] || 0;
+            return (
               <motion.div
                 key={item.id}
-                layout
-                initial={{ opacity: 0, scale: 0.8 }}
+                initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                transition={{ duration: 0.3, delay: index * 0.1 }}
-                className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group"
+                transition={{ delay: index * 0.1, duration: 0.3 }}
+                whileHover={{ scale: 1.02 }}
+                className="bg-white rounded-3xl shadow-lg overflow-hidden relative"
               >
-                {/* Item Image Placeholder */}
-                <div className="h-48 bg-gradient-to-br from-orange-200 to-amber-200 flex items-center justify-center">
-                  <div className="text-6xl">
-                    {item.category === 'coffee' && '☕'}
-                    {item.category === 'pastries' && '🥐'}
-                    {item.category === 'sandwiches' && '🥪'}
-                    {item.category === 'desserts' && '🍰'}
-                    {item.category === 'beverages' && '🥤'}
+                {/* Item Image/Icon */}
+                <div className="h-24 bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center relative">
+                  <div className="text-orange-500">
+                    {getItemIcon(item.category)}
                   </div>
+                  {!item.available && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <span className="text-white text-xs font-bold">Out of Stock</span>
+                    </div>
+                  )}
                 </div>
 
-                <div className="p-6">
-                  <h3 className="text-xl font-bold text-gray-800 mb-2 group-hover:text-orange-600 transition-colors">
-                    {item.name}
-                  </h3>
-                  <p className="text-gray-600 mb-4 leading-relaxed">
-                    {item.description}
-                  </p>
+                <div className="p-3">
+                  <div className="mb-2">
+                    <h3 className="text-sm font-bold text-gray-800 leading-tight mb-1">
+                      {item.name}
+                    </h3>
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-bold text-orange-600">
+                        ₹{item.price}
+                      </span>
+                    </div>
+                  </div>
                   
                   {/* Tags */}
-                  {item.tags && (
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {item.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2 py-1 bg-orange-100 text-orange-600 rounded-full text-xs font-medium"
-                        >
-                          {tag}
-                        </span>
-                      ))}
+                  {item.tags && item.tags.length > 0 && (
+                    <div className="mb-2">
+                      <span className="text-xs bg-green-100 text-green-600 px-2 py-1 rounded-full">
+                        {item.tags[0]}
+                      </span>
                     </div>
                   )}
 
-                  <div className="flex justify-between items-center">
-                    <span className="text-2xl font-bold text-orange-600">
-                      ${item.price.toFixed(2)}
-                    </span>
-                    
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => handleAddToCart(item)}
-                      disabled={!item.available}
-                      className={`px-6 py-2 rounded-lg font-semibold transition-all duration-300 ${
-                        item.available
-                          ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-md'
-                          : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                      }`}
-                    >
-                      {item.available ? 'Add to Cart' : 'Unavailable'}
-                    </motion.button>
-                  </div>
+                  {/* Add to Cart Button */}
+                  {item.available ? (
+                    quantity > 0 ? (
+                      <div className="flex items-center justify-between bg-orange-500 rounded-2xl p-2">
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => updateQuantity(item.id, -1)}
+                          className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
+                        >
+                          <Minus className="w-4 h-4" />
+                        </motion.button>
+                        <span className="text-white font-bold text-lg">{quantity}</span>
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => {
+                            updateQuantity(item.id, 1);
+                            handleAddToCart(item);
+                          }}
+                          className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </motion.button>
+                      </div>
+                    ) : (
+                      <motion.button
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => {
+                          updateQuantity(item.id, 1);
+                          handleAddToCart(item);
+                        }}
+                        className="w-full bg-white border-2 border-orange-500 text-orange-500 py-2 rounded-2xl font-bold text-sm transition-all duration-300 hover:bg-orange-500 hover:text-white flex items-center justify-center gap-1"
+                      >
+                        <Plus className="w-4 h-4" />
+                        ADD
+                      </motion.button>
+                    )
+                  ) : (
+                    <button className="w-full bg-gray-200 text-gray-400 py-2 rounded-2xl font-bold text-sm cursor-not-allowed">
+                      Out of Stock
+                    </button>
+                  )}
                 </div>
               </motion.div>
-            ))}
-          </AnimatePresence>
+            );
+          })}
         </motion.div>
 
         {/* No Results Message */}
         {filteredItems.length === 0 && (
           <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
             className="text-center py-16"
           >
-            <div className="text-6xl mb-4">😔</div>
-            <h3 className="text-2xl font-bold text-gray-700 mb-2">No items found</h3>
-            <p className="text-gray-500">Try adjusting your search or category filter</p>
+            <Frown className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-xl font-bold text-gray-700 mb-2">No items found</h3>
+            <p className="text-gray-500 text-sm">Try adjusting your search or category filter</p>
           </motion.div>
         )}
 
-        {/* Fun Quote */}
+        {/* Promotional Banner */}
         <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="text-center mt-16 p-8 bg-white/50 rounded-2xl"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.3 }}
+          className="mt-8 p-6 bg-gradient-to-r from-orange-500 to-red-500 rounded-3xl text-white relative overflow-hidden"
         >
-          <p className="text-xl italic text-orange-800 mb-2">
-            &ldquo;Could this menu BE any more delicious?&rdquo;
-          </p>
-          <p className="text-orange-600 font-medium">- Chandler Bing (probably)</p>
+          <div className="relative z-10">
+            <h3 className="text-xl font-bold mb-2">COFFEE FEST</h3>
+            <p className="text-orange-100 text-sm mb-3">UP TO 40% OFF</p>
+            <motion.button
+              whileTap={{ scale: 0.95 }}
+              className="bg-white text-orange-500 px-4 py-2 rounded-full font-bold text-sm"
+            >
+              Order Now
+            </motion.button>
+          </div>
+          <div className="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full"></div>
+          <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/5 rounded-full"></div>
         </motion.div>
       </div>
     </div>
