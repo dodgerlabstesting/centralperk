@@ -83,4 +83,155 @@ Central-Perk/
 
 ---
 
+## 🗂️ Full Project Layout & Development Plan
+
+### **Project Folder Structure**
+
+```
+central-perk/
+├── public/                # Static files (images, logos, manifest)
+│   ├── favicon.ico
+│   ├── logo.png
+│   └── qr-sample.png
+├── src/
+│   ├── assets/            # Images, icons, SVGs
+│   ├── components/        # Reusable UI components (Navbar, Button, Card, etc.)
+│   ├── pages/             # Main pages (Home, Menu, Cart, Dashboard, Login)
+│   ├── context/           # React Contexts (CartContext, OrderContext, AuthContext)
+│   ├── hooks/             # Custom React hooks (useCart, useOrders, etc.)
+│   ├── utils/             # Utility functions (API calls, helpers)
+│   ├── services/          # API service modules (menuService, orderService)
+│   ├── App.jsx            # Main App component
+│   └── main.jsx           # React DOM entry point
+├── backend/               # (Planned) Node.js/Express backend
+│   ├── models/            # Mongoose models (Order, MenuItem, User)
+│   ├── routes/            # Express routes (orders, menu, auth)
+│   ├── controllers/       # Route controllers
+│   ├── middleware/        # Auth, error handling
+│   ├── config/            # DB and server config
+│   └── server.js          # Express app entry
+├── .env                   # Environment variables
+├── package.json           # Project dependencies
+└── README.md              # Project documentation
+```
+
+---
+
+### **Development Plan & Milestones**
+
+#### **Phase 1: Frontend MVP**
+- [x] Set up React + Vite project
+- [x] Implement responsive UI with Tailwind CSS
+- [x] Create core pages: Home, Menu, Cart
+- [x] Add QR code scanning simulation
+- [x] Cart management with React Context
+- [x] Basic order placement flow
+
+#### **Phase 2: Admin/Staff Dashboard**
+- [ ] Build dashboard page for order management
+- [ ] Real-time order status updates (mocked)
+- [ ] Menu management UI
+
+#### **Phase 3: Backend Integration**
+- [ ] Set up Node.js/Express backend
+- [ ] MongoDB models for orders, menu, users
+- [ ] REST API endpoints for menu, orders, authentication
+- [ ] Connect frontend to backend via services
+
+#### **Phase 4: Advanced Features**
+- [ ] QR code generator for tables
+- [ ] Payment gateway integration (Stripe/Razorpay)
+- [ ] JWT-based authentication for staff/admin
+- [ ] Analytics dashboard
+
+#### **Phase 5: Testing & Deployment**
+- [ ] Unit and integration tests (frontend & backend)
+- [ ] Responsive/mobile testing
+- [ ] Deployment (Vercel/Netlify for frontend, Render/Heroku for backend)
+
+---
+
+## 🏁 Frontend Implementation: Getting Started
+
+### **Step 1: Project Initialization**
+- Create the project using Vite:
+  ```
+  npm create vite@latest central-perk -- --template react
+  cd central-perk
+  npm install
+  ```
+- Install Tailwind CSS:
+  ```
+  npm install -D tailwindcss postcss autoprefixer
+  npx tailwindcss init -p
+  ```
+- Configure Tailwind in `tailwind.config.js` and add directives to `src/index.css`.
+
+### **Step 2: Folder Structure Setup**
+- Create folders inside `src/`:
+  - `assets/`
+  - `components/`
+  - `pages/`
+  - `context/`
+  - `hooks/`
+  - `utils/`
+  - `services/`
+
+### **Step 3: Key Files & Components**
+- `App.jsx`: Main app layout, routing.
+- `main.jsx`: React DOM entry.
+- `components/Navbar.jsx`: Navigation bar.
+- `components/Footer.jsx`: Footer.
+- `components/MenuItemCard.jsx`: Menu item display.
+- `pages/Home.jsx`: Landing page.
+- `pages/Menu.jsx`: Menu browsing.
+- `pages/Cart.jsx`: Cart and order customization.
+- `pages/Dashboard.jsx`: Staff/admin dashboard (stub for now).
+- `context/CartContext.jsx`: Cart state management.
+- `context/OrderContext.jsx`: Order state management.
+
+### **Step 4: Routing**
+- Install React Router:
+  ```
+  npm install react-router-dom
+  ```
+- Set up routes in `App.jsx` for Home, Menu, Cart, Dashboard.
+
+### **Step 5: UI & State**
+- Use Tailwind classes for layout and styling.
+- Implement CartContext for cart operations.
+- Mock menu data in `assets/menu.json` or as a JS object.
+
+---
+
+*Begin by scaffolding the above structure and creating placeholder components/pages. Next, implement the Home, Menu, and Cart pages with basic navigation and state management.*
+
+## ▶️ How to Run the App
+
+1. **Install dependencies**  
+   In the project root, run:
+   ```
+   npm install
+   ```
+
+2. **Start the development server**  
+   ```
+   npm run dev
+   ```
+
+3. **Open in browser**  
+   Visit [http://localhost:5173](http://localhost:5173) (or the URL shown in your terminal).
+
+4. **Make changes**  
+   Edit files in `src/` and see live updates.
+
+---
+
+### **Contribution & Contact**
+
+Feel free to open issues or submit PRs!  
+Contact: [DodgerLabs](mailto:dodgerlabs@example.com)
+
+---
+
 
