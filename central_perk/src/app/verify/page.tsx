@@ -67,7 +67,7 @@ export default function VerifyPage() {
               placeholder="Your Name"
               value={name}
               onChange={e => setName(e.target.value)}
-              className="border rounded-lg px-4 py-2"
+              className="border rounded-lg px-4 py-2 text-gray-800 bg-white"
             />
             <input
               type="tel"
@@ -75,14 +75,14 @@ export default function VerifyPage() {
               value={phno}
               onChange={e => setPhno(e.target.value.replace(/\D/, ''))}
               maxLength={10}
-              className="border rounded-lg px-4 py-2"
+              className="border rounded-lg px-4 py-2 text-gray-800 bg-white"
             />
             <input
               type="email"
               placeholder="Email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              className="border rounded-lg px-4 py-2"
+              className="border rounded-lg px-4 py-2 text-gray-800 bg-white"
             />
             {error && <div className="text-red-500 text-sm text-center">{error}</div>}
             <button
@@ -104,7 +104,7 @@ export default function VerifyPage() {
               value={otp}
               onChange={e => setOtp(e.target.value.replace(/\D/, ''))}
               maxLength={6}
-              className="border rounded-lg px-4 py-2"
+              className="border rounded-lg px-4 py-2 text-gray-800 bg-white"
             />
             {error && <div className="text-red-500 text-sm text-center">{error}</div>}
             <button

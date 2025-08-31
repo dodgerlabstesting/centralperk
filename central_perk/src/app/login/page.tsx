@@ -35,7 +35,7 @@ export default function LoginPage() {
           value={usernameOrEmail}
           required
           onChange={e => setUsernameOrEmail(e.target.value)}
-          className="border rounded-lg px-4 py-2"
+          className="border rounded-lg px-4 py-2 text-gray-800 bg-white"
         />
         <input
           type="password"
@@ -43,7 +43,7 @@ export default function LoginPage() {
           value={password}
           required
           onChange={e => setPassword(e.target.value)}
-          className="border rounded-lg px-4 py-2"
+          className="border rounded-lg px-4 py-2 text-gray-800 bg-white"
         />
         {error && <div className="text-red-500 text-sm text-center">{error}</div>}
         <button type="submit" className="bg-orange-600 text-white rounded-lg py-2 font-bold hover:bg-orange-700 transition">
