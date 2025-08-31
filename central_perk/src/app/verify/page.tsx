@@ -7,23 +7,41 @@ export default function VerifyPage() {
   const [step, setStep] = useState<'form' | 'otp'>('form');
   const [name, setName] = useState('');
   const [phno, setPhno] = useState('');
+  const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [sentOtp, setSentOtp] = useState('');
   const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
   const router = useRouter();
 
   // Simulate sending OTP (replace with real API in production)
-  function sendOtp() {
-    if (!name.trim() || !/^\d{10}$/.test(phno)) {
-      setError('Enter a valid name and 10-digit phone number');
+  async function sendOtp() {
+    if (
+      !name.trim() ||
+      !/^\d{10}$/.test(phno) ||
+      !email.trim() ||
+      !/^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/.test(email)
+    ) {
+      setError('Enter a valid name, 10-digit phone number, and email');
       return;
     }
     setError('');
+    setSending(true);
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
     setSentOtp(generatedOtp);
-    setStep('otp');
-    // In production, send OTP via SMS API here
-    alert(`Demo OTP sent: ${generatedOtp}`);
+
+    // Send OTP to email via API
+    const res = await fetch('/api/send-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp: generatedOtp }),
+    });
+    setSending(false);
+    if (res.ok) {
+      setStep('otp');
+    } else {
+      setError('Failed to send OTP. Please try again.');
+    }
   }
 
   function verifyOtp() {
@@ -31,6 +49,7 @@ export default function VerifyPage() {
       // Save user info to localStorage/session if needed
       localStorage.setItem('userName', name);
       localStorage.setItem('userPhno', phno);
+      localStorage.setItem('userEmail', email);
       router.push('/menu');
     } else {
       setError('Invalid OTP');
@@ -58,18 +77,26 @@ export default function VerifyPage() {
               maxLength={10}
               className="border rounded-lg px-4 py-2"
             />
+            <input
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              className="border rounded-lg px-4 py-2"
+            />
             {error && <div className="text-red-500 text-sm text-center">{error}</div>}
             <button
               className="bg-orange-600 text-white rounded-lg py-2 font-bold hover:bg-orange-700 transition"
               onClick={sendOtp}
+              disabled={sending}
             >
-              Send OTP
+              {sending ? 'Sending...' : 'Send OTP'}
             </button>
           </>
         ) : (
           <>
             <div className="text-center text-gray-700 mb-2">
-              OTP sent to <span className="font-semibold">{phno}</span>
+              OTP sent to <span className="font-semibold">{email}</span>
             </div>
             <input
               type="text"

@@ -1,18 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
 import { menuItems, menuCategories, MenuItem } from '@/data/menu';
-import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown } from 'lucide-react';
+import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown, LogOut } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 
 export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [quantities, setQuantities] = useState<{[key: string]: number}>({});
-  const { addItem } = useCart();
+  const { state, addItem, updateQuantity, removeItem } = useCart();
+  const router = useRouter();
+
+  // Check for verification (userName, userPhno, userEmail in localStorage)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const name = localStorage.getItem('userName');
+      const phno = localStorage.getItem('userPhno');
+      const email = localStorage.getItem('userEmail');
+      if (!name || !phno || !email) {
+        router.replace('/verify');
+      }
+    }
+  }, [router]);
+
+  const handleLogout = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('userName');
+      localStorage.removeItem('userPhno');
+      localStorage.removeItem('userEmail');
+      // Use location.replace to force navigation and prevent back navigation
+      window.location.replace('/verify');
+    }
+  };
 
   const getCategoryIcon = (categoryId: string) => {
     switch(categoryId) {
@@ -36,11 +59,10 @@ export default function MenuPage() {
     }
   };
 
-  const updateQuantity = (itemId: string, change: number) => {
-    setQuantities(prev => ({
-      ...prev,
-      [itemId]: Math.max(0, (prev[itemId] || 0) + change)
-    }));
+  // Get quantity from cart context
+  const getCartQuantity = (itemId: string) => {
+    const cartItem = state.items.find(i => i.id === itemId);
+    return cartItem ? cartItem.quantity : 0;
   };
 
   const filteredItems = menuItems.filter(item => {
@@ -57,7 +79,18 @@ export default function MenuPage() {
   return (
     <>
       <Navbar />
-      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20">
+      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20 relative">
+        {/* Logout Button at the right end inside main container */}
+        <div className="flex justify-end px-4 pt-4 absolute top-0 right-0 left-0 z-50 pointer-events-none">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="bg-red-600 text-white p-2 rounded-xl hover:bg-red-700 transition flex items-center pointer-events-auto"
+            aria-label="Logout"
+          >
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
         <div className="px-4 py-6">
           {/* Header */}
           <div className="text-center mb-8">
@@ -151,7 +184,7 @@ export default function MenuPage() {
             transition={{ duration: 0.5 }}
           >
             {filteredItems.map((item, index) => {
-              const quantity = quantities[item.id] || 0;
+              const quantity = getCartQuantity(item.id);
               return (
                 <motion.div
                   key={item.id}
@@ -206,7 +239,13 @@ export default function MenuPage() {
                         <div className="flex items-center justify-between bg-orange-500 rounded-2xl p-2">
                           <motion.button
                             whileTap={{ scale: 0.9 }}
-                            onClick={() => updateQuantity(item.id, -1)}
+                            onClick={() => {
+                              if (quantity === 1) {
+                                removeItem(item.id);
+                              } else {
+                                updateQuantity(item.id, quantity - 1);
+                              }
+                            }}
                             className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
                           >
                             <Minus className="w-4 h-4" />
@@ -215,8 +254,7 @@ export default function MenuPage() {
                           <motion.button
                             whileTap={{ scale: 0.9 }}
                             onClick={() => {
-                              updateQuantity(item.id, 1);
-                              handleAddToCart(item);
+                              updateQuantity(item.id, quantity + 1);
                             }}
                             className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
                           >
@@ -227,8 +265,7 @@ export default function MenuPage() {
                         <motion.button
                           whileTap={{ scale: 0.95 }}
                           onClick={() => {
-                            updateQuantity(item.id, 1);
-                            handleAddToCart(item);
+                            addItem(item);
                           }}
                           className="w-full bg-white border-2 border-orange-500 text-orange-500 py-2 rounded-2xl font-bold text-sm transition-all duration-300 hover:bg-orange-500 hover:text-white flex items-center justify-center gap-1"
                         >

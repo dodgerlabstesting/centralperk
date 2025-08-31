@@ -1,11 +1,9 @@
 'use client';
-
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { LogOut } from 'lucide-react';
+import { LogOut, Loader2 } from 'lucide-react';
 
-// Updated Order type to support quantity
 interface OrderItem {
   name: string;
   quantity: number;
@@ -13,92 +11,90 @@ interface OrderItem {
 interface Order {
   id: string;
   customerName: string;
-  items: (string | OrderItem)[];
+  phno: string;
+  items: OrderItem[];
   total: number;
   status: 'pending' | 'ready' | 'delivered';
   time: string;
   date?: string;
+  _id?: any;
 }
-
-const mockOrders: Order[] = [
-  {
-    id: '001',
-    customerName: 'Ross Geller',
-    items: [
-      { name: 'Central Perk Signature Blend', quantity: 1 },
-      { name: "Monica's Perfect Croissant", quantity: 2 }
-    ],
-    total: 8.48,
-    status: 'pending',
-    time: '10:30 AM',
-    date: '2023-10-01',
-  },
-  {
-    id: '002',
-    customerName: 'Rachel Green',
-    items: [
-      { name: "Rachel's Vanilla Latte", quantity: 1 },
-      { name: 'The Cheesecake', quantity: 1 }
-    ],
-    total: 12.48,
-    status: 'pending',
-    time: '10:25 AM',
-    date: '2023-10-01',
-  },
-  {
-    id: '003',
-    customerName: 'Joey Tribbiani',
-    items: [
-      { name: "Joey's Meatball Sub", quantity: 2 },
-      { name: "Marcel's Banana Bread", quantity: 1 },
-      { name: 'Central Perk Signature Blend', quantity: 1 }
-    ],
-    total: 17.97,
-    status: 'ready',
-    time: '10:15 AM',
-    date: '2023-09-30',
-  },
-  {
-    id: '004',
-    customerName: 'Chandler Bing',
-    items: [
-      { name: "Chandler's Could-I-BE Grilled Cheese", quantity: 1 },
-      { name: "Gunther's Special Espresso", quantity: 1 }
-    ],
-    total: 10.48,
-    status: 'delivered',
-    time: '10:00 AM',
-    date: '2023-09-29'
-  }
-];
 
 export default function BaristaDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
-  const [orders, setOrders] = useState<Order[]>(mockOrders);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [selectedTab, setSelectedTab] = useState<'pending' | 'delivered'>('pending');
+  const [loadingOrderId, setLoadingOrderId] = useState<string | null>(null);
+  const [prevOrderIds, setPrevOrderIds] = useState<string[]>([]);
   const router = useRouter();
 
   useEffect(() => {
-    async function checkAuth() {
+    let interval: NodeJS.Timeout;
+    let mounted = true;
+    let prevIds: string[] = [];
+
+    async function checkAuthAndFetchOrders() {
       const res = await fetch('/api/check-auth');
       const data = await res.json();
       if (data.success && data.role === 'barista') {
         setAuthorized(true);
+        // Initial fetch
+        const ordersRes = await fetch('/api/get-orders');
+        const ordersData = await ordersRes.json();
+        const initialOrders = ordersData.orders || [];
+        if (mounted) {
+          setOrders(initialOrders);
+          const ids = initialOrders.map((o: any) => o.id);
+          setPrevOrderIds(ids);
+          prevIds = ids;
+        }
+        // Start polling only after auth
+        interval = setInterval(async () => {
+          const ordersRes = await fetch('/api/get-orders');
+          const ordersData = await ordersRes.json();
+          const newOrders = ordersData.orders || [];
+          const newOrderIds = newOrders.map((o: any) => o.id);
+          // Compare with previous order IDs (use prevIds, not state)
+          const prevIdsSet = new Set(prevIds);
+          const newOnes = newOrderIds.filter((id: string) => !prevIdsSet.has(id));
+          if (newOnes.length > 0) {
+            const audio = new Audio('/notification.mp3');
+            audio.play();
+          }
+          setOrders(newOrders);
+          setPrevOrderIds(newOrderIds);
+          prevIds = newOrderIds;
+        }, 60000);
       } else {
         router.replace('/login');
       }
       setLoading(false);
     }
-    checkAuth();
+    checkAuthAndFetchOrders();
+
+    return () => {
+      mounted = false;
+      if (interval) clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-  const updateOrderStatus = (orderId: string, newStatus: Order['status']) => {
+  const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
+    setLoadingOrderId(orderId);
+    // Update in DB
+    await fetch('/api/update-order-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: orderId, status: newStatus }),
+    });
+    // Update in UI
     setOrders(prevOrders =>
       prevOrders.map(order =>
         order.id === orderId ? { ...order, status: newStatus } : order
       )
     );
+    setLoadingOrderId(null);
   };
 
   async function handleLogout() {
@@ -235,7 +231,7 @@ export default function BaristaDashboardPage() {
                       </ul>
                     </div>
                     <p className="text-lg font-bold text-orange-600">
-                      Total: ${order.total.toFixed(2)}
+                      Total: ₹{order.total.toFixed(2)}
                     </p>
                   </div>
                   {/* Status Action Buttons */}
@@ -244,16 +240,24 @@ export default function BaristaDashboardPage() {
                       {order.status === 'pending' && (
                         <button
                           onClick={() => updateOrderStatus(order.id, 'ready')}
-                          className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors"
+                          className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+                          disabled={loadingOrderId === order.id}
                         >
+                          {loadingOrderId === order.id ? (
+                            <Loader2 className="animate-spin w-4 h-4" />
+                          ) : null}
                           Mark Ready
                         </button>
                       )}
                       {order.status === 'ready' && (
                         <button
                           onClick={() => updateOrderStatus(order.id, 'delivered')}
-                          className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition-colors"
+                          className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+                          disabled={loadingOrderId === order.id}
                         >
+                          {loadingOrderId === order.id ? (
+                            <Loader2 className="animate-spin w-4 h-4" />
+                          ) : null}
                           Mark Delivered
                         </button>
                       )}

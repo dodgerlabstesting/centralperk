@@ -12,64 +12,14 @@ interface OrderItem {
 interface Order {
   id: string;
   customerName: string;
-  items: (string | OrderItem)[];
+  phno: string;
+  items: OrderItem[];
   total: number;
   status: 'pending' | 'ready' | 'delivered';
   time: string;
   date?: string;
+  _id?: any;
 }
-
-const mockOrders: Order[] = [
-  {
-    id: '001',
-    customerName: 'Ross Geller',
-    items: [
-      { name: 'Central Perk Signature Blend', quantity: 1 },
-      { name: "Monica's Perfect Croissant", quantity: 2 }
-    ],
-    total: 8.48,
-    status: 'pending',
-    time: '10:30 AM',
-    date: '2023-10-01',
-  },
-  {
-    id: '002',
-    customerName: 'Rachel Green',
-    items: [
-      { name: "Rachel's Vanilla Latte", quantity: 1 },
-      { name: 'The Cheesecake', quantity: 1 }
-    ],
-    total: 12.48,
-    status: 'pending',
-    time: '10:25 AM',
-    date: '2023-10-01',
-  },
-  {
-    id: '003',
-    customerName: 'Joey Tribbiani',
-    items: [
-      { name: "Joey's Meatball Sub", quantity: 2 },
-      { name: "Marcel's Banana Bread", quantity: 1 },
-      { name: 'Central Perk Signature Blend', quantity: 1 }
-    ],
-    total: 17.97,
-    status: 'ready',
-    time: '10:15 AM',
-    date: '2023-09-30',
-  },
-  {
-    id: '004',
-    customerName: 'Chandler Bing',
-    items: [
-      { name: "Chandler's Could-I-BE Grilled Cheese", quantity: 1 },
-      { name: "Gunther's Special Espresso", quantity: 1 }
-    ],
-    total: 10.48,
-    status: 'delivered',
-    time: '10:00 AM',
-    date: '2023-09-29'
-  }
-];
 
 // Helper to convert "10:30 AM" to a Date object for sorting
 function parseTime(ts: string) {
@@ -84,12 +34,16 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [role, setRole] = useState<string | null>(null);
-  const [orders, setOrders] = useState<Order[]>(mockOrders);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [selectedTab, setSelectedTab] = useState<'orders' | 'analytics'>('orders');
+  const [prevOrderIds, setPrevOrderIds] = useState<string[]>([]);
   const router = useRouter();
 
   useEffect(() => {
-    async function checkAuth() {
+    let interval: NodeJS.Timeout;
+    let mounted = true;
+
+    async function checkAuthAndFetchOrders() {
       const res = await fetch('/api/check-auth');
       const data = await res.json();
       if (data.success) {
@@ -97,13 +51,37 @@ export default function DashboardPage() {
         setRole(data.role);
         if (data.role === 'barista') {
           router.replace('/barista-dashboard');
+        } else {
+          // Only fetch orders if admin (initial fetch)
+          const ordersRes = await fetch('/api/get-orders');
+          const ordersData = await ordersRes.json();
+          if (mounted) {
+            setOrders(ordersData.orders || []);
+            setPrevOrderIds((ordersData.orders || []).map((o: any) => o.id));
+          }
+          // Start polling only after auth
+          interval = setInterval(async () => {
+            const ordersRes = await fetch('/api/get-orders');
+            const ordersData = await ordersRes.json();
+            setOrders((prevOrders) => {
+              const newOrderIds = (ordersData.orders || []).map((o: any) => o.id);
+              setPrevOrderIds(newOrderIds);
+              return ordersData.orders || [];
+            });
+          }, 60000);
         }
       } else {
         router.replace('/login');
       }
       setLoading(false);
     }
-    checkAuth();
+    checkAuthAndFetchOrders();
+
+    return () => {
+      mounted = false;
+      if (interval) clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const updateOrderStatus = (orderId: string, newStatus: Order['status']) => {
@@ -117,8 +95,8 @@ export default function DashboardPage() {
   const getStatusColor = (status: Order['status']) => {
     switch (status) {
       case 'pending': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'ready': return 'bg-green-100 text-green-800 border-green-200';
-      case 'delivered': return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'delivered': return 'bg-green-100 text-green-800 border-green-200';
+      case 'ready': return 'bg-gray-100 text-gray-800 border-gray-200';
     }
   };
 
@@ -211,7 +189,7 @@ export default function DashboardPage() {
                 { label: 'Total Orders', value: todayOrders, icon: '📦', color: 'bg-blue-500' },
                 { label: 'Pending', value: pendingOrders, icon: '⏳', color: 'bg-yellow-500' },
                 { label: 'Completed', value: completedOrders, icon: '✅', color: 'bg-green-500' },
-                { label: 'Revenue', value: `$${totalRevenue.toFixed(2)}`, icon: '💰', color: 'bg-purple-500' }
+                { label: 'Revenue', value: `₹${totalRevenue.toFixed(2)}`, icon: '💰', color: 'bg-purple-500' }
               ].map((stat, index) => (
                 <motion.div
                   key={stat.label}
@@ -293,7 +271,7 @@ export default function DashboardPage() {
                           </ul>
                         </div>
                         <p className="text-lg font-bold text-orange-600">
-                          Total: ${order.total.toFixed(2)}
+                          Total: ₹{order.total.toFixed(2)}
                         </p>
                       </div>
                     </div>

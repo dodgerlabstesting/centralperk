@@ -8,9 +8,10 @@ export async function POST(req: Request) {
   try {
     const order = await req.json();
 
-    // Ensure customerName and phno are present
+    // Ensure customerName, phno, and email are present
     const customerName = order.customerName || '';
     const phno = order.phno || '';
+    const email = order.email || '';
 
     // Generate timestamp and date in Kolkata timezone
     const kolkataDateObj = new Date(
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
     order.date = kolkataDate;
     order.customerName = customerName;
     order.phno = phno;
+    order.email = email;
 
     const client = new MongoClient(uri);
     await client.connect();

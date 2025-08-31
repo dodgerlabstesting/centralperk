@@ -18,6 +18,7 @@ export default function CartPage() {
     // Get user info from localStorage
     const customerName = typeof window !== 'undefined' ? localStorage.getItem('userName') || '' : '';
     const phno = typeof window !== 'undefined' ? localStorage.getItem('userPhno') || '' : '';
+    const email = typeof window !== 'undefined' ? localStorage.getItem('userEmail') || '' : '';
 
     // Prepare order items with quantity
     const items = state.items.map(item => ({
@@ -29,6 +30,7 @@ export default function CartPage() {
     const order = {
       customerName,
       phno,
+      email,
       items,
       total: state.total,
       // id, status, timestamp will be set by the API
