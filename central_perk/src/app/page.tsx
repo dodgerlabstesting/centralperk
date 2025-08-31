@@ -3,15 +3,33 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Coffee, Heart } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
+  // Responsive background image logic
+  const [bgSrc, setBgSrc] = useState('/background1.jpg');
+  const router = useRouter();
+
+  useEffect(() => {
+    function handleResize() {
+      if (window.innerWidth >= 450) {
+        setBgSrc('/pc_bg.png'); // Use large image for desktop
+      } else {
+        setBgSrc('/background1.jpg'); // Use mobile image for smaller screens
+      }
+    }
+    handleResize(); // Set on mount
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   return (
     <div className="min-h-screen relative overflow-hidden">
       {/* Background Image */}
       <div className="absolute inset-0">
         <Image
-          src="/background1.jpg"
+          src={bgSrc}
           alt="Central Perk Background"
           fill
           className="object-cover"
@@ -42,12 +60,13 @@ export default function Home() {
 
         {/* Mobile-First CTA Button */}
         <div className="w-full max-w-xs">
-          <Link href="/menu" className="block">
-            <button className="w-full bg-white/20 backdrop-blur-sm hover:bg-white/30 text-white py-4 rounded-2xl text-lg font-semibold shadow-xl transition-all duration-300 active:scale-95 flex items-center justify-center gap-2 border border-white/30">
-              <Coffee className="w-5 h-5" />
-              Browse Menu
-            </button>
-          </Link>
+          <button
+            className="w-full bg-white/20 backdrop-blur-sm hover:bg-white/30 text-white py-4 rounded-2xl text-lg font-semibold shadow-xl transition-all duration-300 active:scale-95 flex items-center justify-center gap-2 border border-white/30"
+            onClick={() => router.push('/verify')}
+          >
+            <Coffee className="w-5 h-5" />
+            Browse Menu
+          </button>
         </div>
 
         {/* Footer */}

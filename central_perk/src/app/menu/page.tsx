@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
 import { menuItems, menuCategories, MenuItem } from '@/data/menu';
-import { Search, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown } from 'lucide-react';
+import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown } from 'lucide-react';
+import Navbar from '@/components/Navbar';
+import Image from 'next/image';
 
 export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -53,196 +55,212 @@ export default function MenuPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20">
-      <div className="px-4 py-6">
-        
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-orange-800 mb-3">
-            Our Menu
-          </h1>
-          <p className="text-gray-600 text-sm leading-relaxed">
-            From Ross&apos;s paleontology pick-me-ups to Joey&apos;s hearty subs!
-          </p>
-        </div>
+    <>
+      <Navbar />
+      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20">
+        <div className="px-4 py-6">
+          {/* Header */}
+          <div className="text-center mb-8">
+            <img src="/logo.png" alt="" className="-my-28" />
+            
+            {/* Banner section with continuous background */}
+            <div className="bg-gradient-to-r from-orange-100 via-yellow-50 to-amber-100 rounded-2xl px-6 py-4 shadow-md flex items-center justify-between mb-6">
+              {/* Left-aligned text content */}
+              <div className="flex-1 text-left">
+                <span className="text-lg md:text-xl font-semibold text-orange-700 flex items-center gap-2">
+                  Where coffee and friends are always on a break
+                </span>
+              </div>
+              
+              {/* Right-aligned image */}
+              <div className="flex-shrink-0 ml-4">
+                <img
+                  src="/chanjo.png"
+                  alt="Chandler and Joey"
+                  className="w-28 h-28 md:w-32 md:h-32 object-cover"
+                  style={{ background: 'none' }}
+                />
+              </div>
+            </div>
 
-        {/* Search Bar */}
-        <div className="mb-6 relative">
-          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Search for coffee, pastries..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-12 pr-4 py-4 rounded-2xl border-0 focus:outline-none text-gray-700 bg-white shadow-lg focus:shadow-xl transition-all duration-300"
-          />
-        </div>
+            <h1 className="text-3xl font-bold text-orange-800 my-3">
+              Menu
+            </h1>
+          </div>
 
-        {/* Category Filter - Horizontal Scroll */}
-        <div className="mb-8 overflow-x-auto scrollbar-hide">
-          <div className="flex space-x-3 pb-2" style={{ minWidth: 'max-content' }}>
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setSelectedCategory('all')}
-              className={`px-6 py-3 rounded-2xl font-medium whitespace-nowrap transition-all duration-300 flex items-center gap-2 ${
-                selectedCategory === 'all'
-                  ? 'bg-orange-500 text-white shadow-lg'
-                  : 'bg-white text-orange-500 border-2 border-orange-200'
-              }`}
-            >
-              <ShoppingCart className="w-4 h-4" />
-              All
-            </motion.button>
-            {menuCategories.map((category) => (
+          {/* Search Bar */}
+          <div className="mb-6 relative">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <input
+              type="text"
+              placeholder="Search for coffee, pastries..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-12 pr-12 py-4 rounded-2xl border-0 focus:outline-none text-gray-700 bg-white shadow-lg focus:shadow-xl transition-all duration-300"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-orange-500 transition-colors"
+                onClick={() => setSearchTerm('')}
+                aria-label="Clear search"
+              >
+                <SearchX className="w-5 h-5" />
+              </button>
+            )}
+          </div>
+
+          {/* Category Filter - Horizontal Scroll */}
+          <div className="mb-8 overflow-x-auto scrollbar-hide">
+            <div className="flex space-x-3 pb-2" style={{ minWidth: 'max-content' }}>
               <motion.button
-                key={category.id}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setSelectedCategory(category.id)}
+                onClick={() => setSelectedCategory('all')}
                 className={`px-6 py-3 rounded-2xl font-medium whitespace-nowrap transition-all duration-300 flex items-center gap-2 ${
-                  selectedCategory === category.id
+                  selectedCategory === 'all'
                     ? 'bg-orange-500 text-white shadow-lg'
                     : 'bg-white text-orange-500 border-2 border-orange-200'
                 }`}
               >
-                {getCategoryIcon(category.id)}
-                {category.name}
+                <ShoppingCart className="w-4 h-4" />
+                All
               </motion.button>
-            ))}
+              {menuCategories.map((category) => (
+                <motion.button
+                  key={category.id}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setSelectedCategory(category.id)}
+                  className={`px-6 py-3 rounded-2xl font-medium whitespace-nowrap transition-all duration-300 flex items-center gap-2 ${
+                    selectedCategory === category.id
+                      ? 'bg-orange-500 text-white shadow-lg'
+                      : 'bg-white text-orange-500 border-2 border-orange-200'
+                  }`}
+                >
+                  {getCategoryIcon(category.id)}
+                  {category.name}
+                </motion.button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* Menu Items - Dynamic Grid */}
-        <motion.div 
-          className="grid grid-cols-2 gap-4"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          {filteredItems.map((item, index) => {
-            const quantity = quantities[item.id] || 0;
-            return (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.1, duration: 0.3 }}
-                whileHover={{ scale: 1.02 }}
-                className="bg-white rounded-3xl shadow-lg overflow-hidden relative"
-              >
-                {/* Item Image/Icon */}
-                <div className="h-24 bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center relative">
-                  <div className="text-orange-500">
-                    {getItemIcon(item.category)}
+          {/* Menu Items - Dynamic Grid */}
+          <motion.div 
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            {filteredItems.map((item, index) => {
+              const quantity = quantities[item.id] || 0;
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: index * 0.1, duration: 0.3 }}
+                  whileHover={{ scale: 1.02 }}
+                  className="bg-white rounded-3xl shadow-lg overflow-hidden relative flex flex-col"
+                >
+                  {/* Item Image/Icon */}
+                  <div className="relative w-full aspect-square bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center">
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      className="object-cover w-full h-full"
+                      sizes="(min-width: 1024px) 20vw, (min-width: 768px) 25vw, 40vw"
+                      priority={index < 4}
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    />
+                    {!item.available && (
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <span className="text-white text-xs font-bold">Out of Stock</span>
+                      </div>
+                    )}
                   </div>
-                  {!item.available && (
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                      <span className="text-white text-xs font-bold">Out of Stock</span>
-                    </div>
-                  )}
-                </div>
 
-                <div className="p-3">
-                  <div className="mb-2">
-                    <h3 className="text-sm font-bold text-gray-800 leading-tight mb-1">
-                      {item.name}
-                    </h3>
-                    <div className="flex items-center justify-between">
-                      <span className="text-lg font-bold text-orange-600">
-                        ₹{item.price}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  {/* Tags */}
-                  {item.tags && item.tags.length > 0 && (
+                  <div className="p-3 flex-1">
                     <div className="mb-2">
-                      <span className="text-xs bg-green-100 text-green-600 px-2 py-1 rounded-full">
-                        {item.tags[0]}
-                      </span>
+                      <h3 className="text-sm font-bold text-gray-800 leading-tight mb-1">
+                        {item.name}
+                      </h3>
+                      <div className="flex items-center justify-between">
+                        <span className="text-lg font-bold text-orange-600">
+                          ₹{item.price}
+                        </span>
+                      </div>
                     </div>
-                  )}
+                    
+                    {/* Tags */}
+                    {item.tags && item.tags.length > 0 && (
+                      <div className="mb-2">
+                        <span className="text-xs bg-green-100 text-green-600 px-2 py-1 rounded-full">
+                          {item.tags[0]}
+                        </span>
+                      </div>
+                    )}
 
-                  {/* Add to Cart Button */}
-                  {item.available ? (
-                    quantity > 0 ? (
-                      <div className="flex items-center justify-between bg-orange-500 rounded-2xl p-2">
+                    {/* Add to Cart Button */}
+                    {item.available ? (
+                      quantity > 0 ? (
+                        <div className="flex items-center justify-between bg-orange-500 rounded-2xl p-2">
+                          <motion.button
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() => updateQuantity(item.id, -1)}
+                            className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
+                          >
+                            <Minus className="w-4 h-4" />
+                          </motion.button>
+                          <span className="text-white font-bold text-lg">{quantity}</span>
+                          <motion.button
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() => {
+                              updateQuantity(item.id, 1);
+                              handleAddToCart(item);
+                            }}
+                            className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </motion.button>
+                        </div>
+                      ) : (
                         <motion.button
-                          whileTap={{ scale: 0.9 }}
-                          onClick={() => updateQuantity(item.id, -1)}
-                          className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
-                        >
-                          <Minus className="w-4 h-4" />
-                        </motion.button>
-                        <span className="text-white font-bold text-lg">{quantity}</span>
-                        <motion.button
-                          whileTap={{ scale: 0.9 }}
+                          whileTap={{ scale: 0.95 }}
                           onClick={() => {
                             updateQuantity(item.id, 1);
                             handleAddToCart(item);
                           }}
-                          className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
+                          className="w-full bg-white border-2 border-orange-500 text-orange-500 py-2 rounded-2xl font-bold text-sm transition-all duration-300 hover:bg-orange-500 hover:text-white flex items-center justify-center gap-1"
                         >
                           <Plus className="w-4 h-4" />
+                          ADD
                         </motion.button>
-                      </div>
+                      )
                     ) : (
-                      <motion.button
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => {
-                          updateQuantity(item.id, 1);
-                          handleAddToCart(item);
-                        }}
-                        className="w-full bg-white border-2 border-orange-500 text-orange-500 py-2 rounded-2xl font-bold text-sm transition-all duration-300 hover:bg-orange-500 hover:text-white flex items-center justify-center gap-1"
-                      >
-                        <Plus className="w-4 h-4" />
-                        ADD
-                      </motion.button>
-                    )
-                  ) : (
-                    <button className="w-full bg-gray-200 text-gray-400 py-2 rounded-2xl font-bold text-sm cursor-not-allowed">
-                      Out of Stock
-                    </button>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-
-        {/* No Results Message */}
-        {filteredItems.length === 0 && (
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center py-16"
-          >
-            <Frown className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-gray-700 mb-2">No items found</h3>
-            <p className="text-gray-500 text-sm">Try adjusting your search or category filter</p>
+                      <button className="w-full bg-gray-200 text-gray-400 py-2 rounded-2xl font-bold text-sm cursor-not-allowed">
+                        Out of Stock
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
           </motion.div>
-        )}
 
-        {/* Promotional Banner */}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.3 }}
-          className="mt-8 p-6 bg-gradient-to-r from-orange-500 to-red-500 rounded-3xl text-white relative overflow-hidden"
-        >
-          <div className="relative z-10">
-            <h3 className="text-xl font-bold mb-2">COFFEE FEST</h3>
-            <p className="text-orange-100 text-sm mb-3">UP TO 40% OFF</p>
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              className="bg-white text-orange-500 px-4 py-2 rounded-full font-bold text-sm"
+          {/* No Results Message */}
+          {filteredItems.length === 0 && (
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-center py-16"
             >
-              Order Now
-            </motion.button>
-          </div>
-          <div className="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full"></div>
-          <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/5 rounded-full"></div>
-        </motion.div>
+              <Frown className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-xl font-bold text-gray-700 mb-2">No items found</h3>
+              <p className="text-gray-500 text-sm">Try adjusting your search or category filter</p>
+            </motion.div>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

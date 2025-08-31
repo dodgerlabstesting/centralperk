@@ -1,0 +1,44 @@
+import { NextResponse } from 'next/server';
+import { MongoClient } from 'mongodb';
+
+const uri = 'mongodb+srv://dodgerlabs_db_user:LxLEwUufwULWqFXH@cluster0.vsyzm6m.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0';
+const dbName = 'Central-Perk-Cafe';
+
+export async function POST(req: Request) {
+  try {
+    const order = await req.json();
+
+    // Ensure customerName and phno are present
+    const customerName = order.customerName || '';
+    const phno = order.phno || '';
+
+    // Generate timestamp and date in Kolkata timezone
+    const kolkataDateObj = new Date(
+      new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
+    );
+    const kolkataTime = kolkataDateObj.toLocaleString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+    const kolkataDate = kolkataDateObj.toISOString().slice(0, 10); // YYYY-MM-DD
+
+    // Generate a unique id (could use nanoid or similar in real apps)
+    order.id = order.id || Math.random().toString(36).slice(2, 10);
+    order.status = 'pending';
+    order.time = kolkataTime;
+    order.date = kolkataDate;
+    order.customerName = customerName;
+    order.phno = phno;
+
+    const client = new MongoClient(uri);
+    await client.connect();
+    const db = client.db(dbName);
+    const result = await db.collection('Orders').insertOne(order);
+    await client.close();
+
+    return NextResponse.json({ success: true, insertedId: result.insertedId });
+  } catch (err) {
+    return NextResponse.json({ success: false, message: 'Failed to place order' });
+  }
+}

@@ -14,10 +14,40 @@ export default function CartPage() {
     }
   };
 
-  const handleCheckout = () => {
-    // In a real app, this would integrate with payment processing
-    alert('Order placed! Your food will be ready shortly. 🎉');
-    clearCart();
+  const handleCheckout = async () => {
+    // Get user info from localStorage
+    const customerName = typeof window !== 'undefined' ? localStorage.getItem('userName') || '' : '';
+    const phno = typeof window !== 'undefined' ? localStorage.getItem('userPhno') || '' : '';
+
+    // Prepare order items with quantity
+    const items = state.items.map(item => ({
+      name: item.name,
+      quantity: item.quantity
+    }));
+
+    // Prepare order object
+    const order = {
+      customerName,
+      phno,
+      items,
+      total: state.total,
+      // id, status, timestamp will be set by the API
+    };
+
+    // Send order to backend
+    const res = await fetch('/api/place-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(order)
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      alert('Order placed! Your food will be ready shortly. 🎉');
+      clearCart();
+    } else {
+      alert('Failed to place order. Please try again.');
+    }
   };
 
   if (state.items.length === 0) {
