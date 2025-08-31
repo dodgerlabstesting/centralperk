@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
 
-const uri = 'mongodb+srv://dodgerlabs_db_user:LxLEwUufwULWqFXH@cluster0.vsyzm6m.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0';
-const dbName = 'Central-Perk-Cafe';
-
 export async function POST(req: Request) {
   try {
+    // Get MongoDB credentials from internal API route
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
+    const credsRes = await fetch(`${baseUrl}/api/get-mongo-creds`);
+    const creds = await credsRes.json();
+    const uri = creds.uri;
+    const dbName = creds.dbName;
+
     const order = await req.json();
 
     // Ensure customerName, phno, and email are present
