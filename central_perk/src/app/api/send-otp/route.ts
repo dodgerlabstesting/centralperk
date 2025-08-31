@@ -8,17 +8,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Missing email or otp' }, { status: 400 });
     }
 
-    // Configure nodemailer SMTP
+    // Use environment variables for credentials
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASS;
+
+    if (!smtpUser || !smtpPass) {
+      return NextResponse.json({ success: false, message: 'SMTP credentials not set' }, { status: 500 });
+    }
+
     const transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
-        user: 'irfu2003@gmail.com',
-        pass: 'eafbyntmdtrpfrto',
+        user: smtpUser,
+        pass: smtpPass,
       },
     });
 
     const mailOptions = {
-      from: '"Central Perk Cafe" <irfu2003@gmail.com>',
+      from: `"Central Perk Cafe" <${smtpUser}>`,
       to: email,
       subject: 'Your Central Perk Cafe OTP',
       text: `Your OTP for Central Perk Cafe is: ${otp}`,
