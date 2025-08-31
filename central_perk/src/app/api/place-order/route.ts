@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     const kolkataDate = kolkataDateObj.toISOString().slice(0, 10); // YYYY-MM-DD
 
     // Generate a unique id (could use nanoid or similar in real apps)
-    order.id = order.id || Math.random().toString(36).slice(2, 10);
+    order.id = order.id || Math.floor(1000 + Math.random() * 9000);
     order.status = 'pending';
     order.time = kolkataTime;
     order.date = kolkataDate;

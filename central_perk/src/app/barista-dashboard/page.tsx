@@ -47,7 +47,7 @@ export default function BaristaDashboardPage() {
           setOrders(initialOrders);
           const ids = initialOrders.map((o: any) => o.id);
           setPrevOrderIds(ids);
-          prevIds = ids;
+          prevIds = [...ids];
         }
         // Start polling only after auth
         interval = setInterval(async () => {
@@ -55,16 +55,17 @@ export default function BaristaDashboardPage() {
           const ordersData = await ordersRes.json();
           const newOrders = ordersData.orders || [];
           const newOrderIds = newOrders.map((o: any) => o.id);
-          // Compare with previous order IDs (use prevIds, not state)
+
+          // Only trigger sound if there are strictly more new orders than before
           const prevIdsSet = new Set(prevIds);
           const newOnes = newOrderIds.filter((id: string) => !prevIdsSet.has(id));
-          if (newOnes.length > 0) {
+          if (newOnes.length > 0 && newOrderIds.length > prevIds.length) {
             const audio = new Audio('/notification.mp3');
             audio.play();
           }
           setOrders(newOrders);
           setPrevOrderIds(newOrderIds);
-          prevIds = newOrderIds;
+          prevIds = [...newOrderIds];
         }, 60000);
       } else {
         router.replace('/login');
