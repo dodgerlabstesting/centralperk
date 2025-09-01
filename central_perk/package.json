@@ -10,12 +10,10 @@
   },
   "dependencies": {
     "@radix-ui/react-icons": "^1.3.2",
-<<<<<<< HEAD
-    "aws-sdk": "^2.1692.0",
-=======
     "@types/bcryptjs": "^2.4.6",
+    "aws-sdk": "^2.1692.0",
     "bcryptjs": "^3.0.2",
->>>>>>> 85a317e53e6ef98df8eeaa82fbc04bbcb11c0024
+    "firebase-admin": "^13.5.0",
     "framer-motion": "^12.23.12",
     "html2canvas": "^1.4.1",
     "lucide-react": "^0.542.0",

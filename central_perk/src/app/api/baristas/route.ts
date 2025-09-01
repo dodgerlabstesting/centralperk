@@ -1,3 +1,21 @@
+import admin from '@/lib/firebaseAdmin';
+
+// Send FCM notification to user
+async function sendOrderReadyNotification(fcmToken: string) {
+  try {
+    await admin.messaging().send({
+      token: fcmToken,
+      notification: {
+        title: 'Order Ready!',
+        body: 'Your order is ready! Please pick it up at Central Perk.',
+      },
+    });
+    return true;
+  } catch (err) {
+    console.error('FCM notification error:', err);
+    return false;
+  }
+}
 import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
 import crypto from 'crypto';
