@@ -2,9 +2,11 @@
 
 import { useCart } from '@/context/CartContext';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function CartPage() {
   const { state, updateQuantity, removeItem, clearCart } = useCart();
+  const router = useRouter();
 
   const handleQuantityChange = (id: string, newQuantity: number) => {
     if (newQuantity <= 0) {
@@ -44,9 +46,21 @@ export default function CartPage() {
     });
     const data = await res.json();
 
+    console.log("ID", data.id);
     if (data.success) {
-      alert('Order placed! Your food will be ready shortly. 🎉');
+      // Save order summary to localStorage for the summary page
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('orderSummary', JSON.stringify({
+          billId: data.id,
+          customerName,
+          phno,
+          email,
+          items,
+          total: state.total,
+        }));
+      }
       clearCart();
+      router.replace('/order-summary');
     } else {
       alert('Failed to place order. Please try again.');
     }
