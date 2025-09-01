@@ -93,7 +93,7 @@ export default function MenuPage() {
         <div className="px-4 py-6">
           {/* Header */}
           <div className="text-center mb-8">
-            <img src="/logo.png" alt="" className="-my-28" />
+            <img src="/logo.png" alt="" className="-my-32" />
             
           {/* Search Bar */}
           <div className="mb-6 relative">
@@ -130,7 +130,7 @@ export default function MenuPage() {
                 <img
                   src="/banner.png"
                   alt="Chandler and Joey"
-                  className="w-100 h-49 md:w-32 md:h-32 object-cover ml-[-5] mb-[-10] rounded-3xl shadow-lg border-4 border-orange-200"
+                  className="w-100 h-49 md:w-32 md:h-32 object-cover ml-[-5] mb-[-10] rounded-3xl shadow-lg border-6 border-orange-200"
                   style={{ background: 'none' }}
                 />
               </div>
