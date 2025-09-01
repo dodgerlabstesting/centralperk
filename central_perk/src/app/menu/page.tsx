@@ -95,31 +95,6 @@ export default function MenuPage() {
           <div className="text-center mb-8">
             <img src="/logo.png" alt="" className="-my-28" />
             
-            {/* Banner section with continuous background */}
-            <div className="bg-gradient-to-r from-orange-100 via-yellow-50 to-amber-100 rounded-2xl px-6 py-4 shadow-md flex items-center justify-between mb-6">
-              {/* Left-aligned text content */}
-              <div className="flex-1 text-left">
-                <span className="text-lg md:text-xl font-semibold text-orange-700 flex items-center gap-2">
-                  Where coffee and friends are always on a break
-                </span>
-              </div>
-              
-              {/* Right-aligned image */}
-              <div className="flex-shrink-0 ml-4">
-                <img
-                  src="/chanjo.png"
-                  alt="Chandler and Joey"
-                  className="w-28 h-28 md:w-32 md:h-32 object-cover"
-                  style={{ background: 'none' }}
-                />
-              </div>
-            </div>
-
-            <h1 className="text-3xl font-bold text-orange-800 my-3">
-              Menu
-            </h1>
-          </div>
-
           {/* Search Bar */}
           <div className="mb-6 relative">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -141,6 +116,31 @@ export default function MenuPage() {
               </button>
             )}
           </div>
+            {/* Banner section with continuous background */}
+            {/* <div className="bg-gradient-to-r from-orange-100 via-yellow-50 to-amber-100 rounded-2xl px-6 py-4 shadow-md flex items-center justify-between mb-6"> */}
+              {/* Left-aligned text content */}
+              {/* <div className="flex-1 text-left">
+                <span className="text-lg md:text-xl font-semibold text-orange-700 flex items-center gap-2">
+                  Where coffee and friends are always on a break
+                </span>
+              </div> */}
+              
+              {/* Right-aligned image */}
+              <div className="flex-shrink-0 ml-4">
+                <img
+                  src="/banner.png"
+                  alt="Chandler and Joey"
+                  className="w-100 h-49 md:w-32 md:h-32 object-cover ml-[-5] mb-[-10] rounded-3xl shadow-lg border-4 border-orange-200"
+                  style={{ background: 'none' }}
+                />
+              </div>
+            {/* </div> */}
+{/* 
+            <h1 className="text-3xl font-bold text-orange-800 my-3">
+              Menu
+            </h1> */}
+          </div>
+
 
           {/* Category Filter - Horizontal Scroll */}
           <div className="mb-8 overflow-x-auto scrollbar-hide">
