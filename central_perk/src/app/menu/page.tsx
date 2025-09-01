@@ -3,16 +3,18 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
 import { menuItems, menuCategories, MenuItem } from '@/data/menu';
-import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown, LogOut } from 'lucide-react';
+import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown, LogOut, Menu as MenuIcon } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import Sidebar from '@/components/Sidebar';
 
 export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const { state, addItem, updateQuantity, removeItem } = useCart();
   const router = useRouter();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Check for verification (userName, userPhno, userEmail in localStorage)
   useEffect(() => {
@@ -79,17 +81,20 @@ export default function MenuPage() {
     <>
       <Navbar />
       <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20 relative">
-        {/* Logout Button at the right end inside main container */}
+        {/* Replace logout button with sidebar toggle */}
         <div className="flex justify-end px-4 pt-4 absolute top-0 right-0 left-0 z-50 pointer-events-none">
           <button
             type="button"
-            onClick={handleLogout}
-            className="bg-red-600 text-white p-2 rounded-xl hover:bg-red-700 transition flex items-center pointer-events-auto"
-            aria-label="Logout"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="bg-orange-500 text-white p-2 rounded-xl hover:bg-orange-600 transition flex items-center pointer-events-auto"
+            aria-label="Menu"
           >
-            <LogOut className="w-5 h-5" />
+            <MenuIcon className="w-5 h-5" />
           </button>
         </div>
+
+        <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+        
         <div className="px-4 py-6">
           {/* Header */}
           <div className="text-center mb-8">
