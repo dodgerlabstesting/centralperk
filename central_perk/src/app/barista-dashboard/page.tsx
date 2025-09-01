@@ -1,8 +1,9 @@
-'use client';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { LogOut, Loader2 } from 'lucide-react';
+
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { LogOut, Loader2 } from "lucide-react";
 
 interface OrderItem {
   name: string;
@@ -80,6 +81,8 @@ export default function BaristaDashboardPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
+
+// ...existing code...
 
   const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
     setLoadingOrderId(orderId);
