@@ -4,7 +4,7 @@ import { MongoClient } from 'mongodb';
 export async function POST(req: Request) {
   try {
     // Get MongoDB credentials from internal API route
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
     const credsRes = await fetch(`${baseUrl}/api/get-mongo-creds`);
     const creds = await credsRes.json();
     const uri = creds.uri;
@@ -43,7 +43,8 @@ export async function POST(req: Request) {
     const result = await db.collection('Orders').insertOne(order);
     await client.close();
 
-    return NextResponse.json({ success: true, insertedId: result.insertedId });
+    // Return the generated order.id for Bill ID
+    return NextResponse.json({ success: true, insertedId: result.insertedId, id: order.id });
   } catch (err) {
     return NextResponse.json({ success: false, message: 'Failed to place order' });
   }
