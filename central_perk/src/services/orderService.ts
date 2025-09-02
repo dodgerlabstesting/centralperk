@@ -14,6 +14,7 @@ export const updateOrderStatus = async (orderId: string, status: OrderStatus): P
       throw new Error('Failed to update order status');
     }
   } catch (error) {
-    throw new Error(`Error updating order status: ${error.message}`);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    throw new Error(`Error updating order status: ${errorMessage}`);
   }
 };
