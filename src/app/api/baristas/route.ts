@@ -3,6 +3,12 @@ import admin from '@/lib/firebaseAdmin';
 // Send FCM notification to user
 async function sendOrderReadyNotification(fcmToken: string) {
   try {
+    // Check if Firebase is properly initialized with credentials
+    if (!admin || !admin.apps.length || !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+      console.log('Firebase not properly configured for messaging');
+      return false;
+    }
+    
     await admin.messaging().send({
       token: fcmToken,
       notification: {

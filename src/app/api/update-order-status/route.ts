@@ -19,18 +19,23 @@ export async function POST(req: Request) {
     // Send FCM push notification if status is 'ready'
     if (status === 'ready' && order && order.fcmToken) {
       try {
-        await admin.messaging().send({
-          token: order.fcmToken,
-          notification: {
-            title: 'Order Ready!',
-            body: 'Your order is ready! Please pick it up at Central Perk.',
-          },
-        });
-        console.log('FCM notification sent to', order.fcmToken);
+        // Check if Firebase is properly initialized with credentials
+        if (admin && admin.apps.length && process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+          await admin.messaging().send({
+            token: order.fcmToken,
+            notification: {
+              title: 'Order Ready!',
+              body: 'Your order is ready! Please pick it up at Central Perk.',
+            },
+          });
+          console.log('FCM notification sent to', order.fcmToken);
+        } else {
+          console.log('Firebase not properly configured for messaging');
+        }
       } catch (err) {
         console.error('FCM notification error:', err);
-        await client.close();
-        return NextResponse.json({ success: false, message: 'FCM notification error', error: err });
+        // Don't fail the entire request if FCM fails
+        console.log('Continuing without FCM notification');
       }
     }
 
