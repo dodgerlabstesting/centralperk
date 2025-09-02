@@ -2,11 +2,8 @@ import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
 import admin from '@/lib/firebaseAdmin';
 
-const uri = 'mongodb+srv://dodgerlabs_db_user:LxLEwUufwULWqFXH@cluster0.vsyzm6m.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0';
-const dbName = 'Central-Perk-Cafe';
-
-// ...existing code...
-
+const uri = process.env.MONGODB_URI || '';
+const dbName = process.env.DB_NAME || '';
 export async function POST(req: Request) {
   try {
     const { id, status } = await req.json();

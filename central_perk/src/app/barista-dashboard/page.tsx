@@ -1,4 +1,3 @@
-
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -15,7 +14,7 @@ interface Order {
   phno: string;
   items: OrderItem[];
   total: number;
-  status: 'pending' | 'ready' | 'delivered';
+  status: 'payment_verification_pending' | 'pending' | 'ready' | 'delivered';
   time: string;
   date?: string;
   _id?: any;
@@ -82,8 +81,6 @@ export default function BaristaDashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-// ...existing code...
-
   const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
     setLoadingOrderId(orderId);
     // Update in DB
@@ -109,22 +106,59 @@ export default function BaristaDashboardPage() {
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   if (!authorized) return null;
 
-  // Helper to convert "10:30 AM" to a Date object for sorting
-  function parseTime(ts: string) {
-    const [time, modifier] = ts.split(' ');
-    let [hours, minutes] = time.split(':').map(Number);
-    if (modifier === 'PM' && hours !== 12) hours += 12;
-    if (modifier === 'AM' && hours === 12) hours = 0;
-    return new Date(2000, 0, 1, hours, minutes);
+  // Helper to convert date and time to a comparable value
+  function parseDateTime(date: string | undefined, time: string) {
+    const [hours, minutes] = time.split(':')[0].split(' ')[0].split(':').map(Number);
+    const modifier = time.split(' ')[1];
+    let adjustedHours = hours;
+    
+    if (modifier === 'PM' && hours !== 12) adjustedHours += 12;
+    if (modifier === 'AM' && hours === 12) adjustedHours = 0;
+    
+    const dateStr = date || new Date().toISOString().slice(0, 10); // Use current date if date is undefined
+    return new Date(`${dateStr}T${adjustedHours.toString().padStart(2, '0')}:${minutes}:00`);
   }
 
   const pendingOrders = orders
     .filter(order => order.status !== 'delivered')
-    .sort((a, b) => parseTime(a.time).getTime() - parseTime(b.time).getTime());
+    .sort((a, b) => {
+      const dateTimeA = parseDateTime(a.date, a.time);
+      const dateTimeB = parseDateTime(b.date, b.time);
+      return dateTimeA.getTime() - dateTimeB.getTime();
+    });
 
   const deliveredOrders = orders
     .filter(order => order.status === 'delivered')
-    .sort((a, b) => parseTime(a.time).getTime() - parseTime(b.time).getTime());
+    .sort((a, b) => {
+      const dateTimeA = parseDateTime(a.date, a.time);
+      const dateTimeB = parseDateTime(b.date, b.time);
+      return dateTimeB.getTime() - dateTimeA.getTime(); // Reverse order for delivered orders
+    });
+
+  const getButtonConfig = (status: Order['status']) => {
+    switch (status) {
+      case 'payment_verification_pending':
+        return {
+          text: 'Verify Payment',
+          nextStatus: 'pending' as const,
+          className: 'bg-green-500 hover:bg-green-600'
+        };
+      case 'pending':
+        return {
+          text: 'Mark Ready',
+          nextStatus: 'ready' as const,
+          className: 'bg-blue-500 hover:bg-blue-600'
+        };
+      case 'ready':
+        return {
+          text: 'Mark Delivered',
+          nextStatus: 'delivered' as const,
+          className: 'bg-purple-500 hover:bg-purple-600'
+        };
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 py-8">
@@ -241,29 +275,26 @@ export default function BaristaDashboardPage() {
                   {/* Status Action Buttons */}
                   {selectedTab === 'pending' && (
                     <div className="flex gap-2">
-                      {order.status === 'pending' && (
-                        <button
-                          onClick={() => updateOrderStatus(order.id, 'ready')}
-                          className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
-                          disabled={loadingOrderId === order.id}
-                        >
-                          {loadingOrderId === order.id ? (
-                            <Loader2 className="animate-spin w-4 h-4" />
-                          ) : null}
-                          Mark Ready
-                        </button>
-                      )}
-                      {order.status === 'ready' && (
-                        <button
-                          onClick={() => updateOrderStatus(order.id, 'delivered')}
-                          className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
-                          disabled={loadingOrderId === order.id}
-                        >
-                          {loadingOrderId === order.id ? (
-                            <Loader2 className="animate-spin w-4 h-4" />
-                          ) : null}
-                          Mark Delivered
-                        </button>
+                      {order.status !== 'delivered' && (
+                        <>
+                          {(() => {
+                            const config = getButtonConfig(order.status);
+                            if (!config) return null;
+                            
+                            return (
+                              <button
+                                onClick={() => updateOrderStatus(order.id, config.nextStatus)}
+                                className={`${config.className} text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2`}
+                                disabled={loadingOrderId === order.id}
+                              >
+                                {loadingOrderId === order.id ? (
+                                  <Loader2 className="animate-spin w-4 h-4" />
+                                ) : null}
+                                {config.text}
+                              </button>
+                            );
+                          })()}
+                        </>
                       )}
                     </div>
                   )}

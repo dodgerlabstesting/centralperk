@@ -30,7 +30,7 @@ export async function POST(req: Request) {
 
     // Generate a unique id (could use nanoid or similar in real apps)
     order.id = order.id || Math.floor(1000 + Math.random() * 9000);
-    order.status = 'pending';
+    order.status = 'payment_verification_pending';
     order.time = kolkataTime;
     order.date = kolkataDate;
     order.customerName = customerName;
