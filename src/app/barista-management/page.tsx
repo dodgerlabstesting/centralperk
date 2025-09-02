@@ -1,326 +1,286 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useCart } from '@/context/CartContext';
-import { menuItems, menuCategories, MenuItem } from '@/data/menu';
-import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown, LogOut, Menu as MenuIcon } from 'lucide-react';
-import Navbar from '../../components/Navbar';
-import Image from 'next/image';
+import { UserPlus, Trash2, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import Sidebar from '../../components/Sidebar';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
-export default function MenuPage() {
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const { state, addItem, updateQuantity, removeItem } = useCart();
-  const router = useRouter();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [authorized, setAuthorized] = useState(false);
+interface Barista {
+  _id: string;
+  username: string;
+  email: string;
+  phno: string;
+  role: string;
+}
 
-  // Check for verification (userName, userPhno, userEmail in localStorage)
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const name = localStorage.getItem('userName');
-      const phno = localStorage.getItem('userPhno');
-      const email = localStorage.getItem('userEmail');
-      if (!name || !phno || !email) {
-        router.replace('/verify');
-      }
-    }
-  }, [router]);
-
-  // Check for authentication
-  useEffect(() => {
-    async function checkAuth() {
-      const res = await fetch('/api/check-auth');
-      const data = await res.json();
-      if (data.success && data.role === 'admin') {
-        setAuthorized(true);
-      } else {
-        router.replace('/login');
-      }
-    }
-    checkAuth();
-  }, [router]);
-
-  const handleLogout = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userPhno');
-      localStorage.removeItem('userEmail');
-      // Use location.replace to force navigation and prevent back navigation
-      window.location.replace('/verify');
-    }
-  };
-
-  const getCategoryIcon = (categoryId: string) => {
-    switch(categoryId) {
-      case 'coffee': return <Coffee className="w-4 h-4" />;
-      case 'pastries': return <Croissant className="w-4 h-4" />;
-      case 'sandwiches': return <Sandwich className="w-4 h-4" />;
-      case 'desserts': return <Cake className="w-4 h-4" />;
-      case 'beverages': return <GlassWater className="w-4 h-4" />;
-      default: return <Coffee className="w-4 h-4" />;
-    }
-  };
-
-  const getItemIcon = (categoryId: string) => {
-    switch(categoryId) {
-      case 'coffee': return <Coffee className="w-8 h-8" />;
-      case 'pastries': return <Croissant className="w-8 h-8" />;
-      case 'sandwiches': return <Sandwich className="w-8 h-8" />;
-      case 'desserts': return <Cake className="w-8 h-8" />;
-      case 'beverages': return <GlassWater className="w-8 h-8" />;
-      default: return <Coffee className="w-8 h-8" />;
-    }
-  };
-
-  // Get quantity from cart context
-  const getCartQuantity = (itemId: string) => {
-    const cartItem = state.items.find(i => i.id === itemId);
-    return cartItem ? cartItem.quantity : 0;
-  };
-
-  const filteredItems = menuItems.filter(item => {
-    const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         item.description.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCategory && matchesSearch;
+export default function BaristaManagementPage() {
+  const [isLoading, setIsLoading] = useState(true);
+  const [baristas, setBaristas] = useState<Barista[]>([]);
+  const [addingBarista, setAddingBarista] = useState(false);
+  const [newBarista, setNewBarista] = useState({ 
+    username: '', 
+    password: '', 
+    email: '', 
+    phno: '' 
   });
+  const router = useRouter();
 
-  const handleAddToCart = (item: MenuItem) => {
-    addItem(item);
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const res = await fetch('/api/baristas');
+        const data = await res.json();
+        setBaristas(data.users || []);
+      } catch (error) {
+        console.error('Failed to fetch baristas:', error);
+        router.push('/dashboard');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, [router]);
+
+  const handleAddBarista = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/baristas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newBarista),
+      });
+      
+      if (!res.ok) throw new Error('Failed to add barista');
+      
+      const data = await res.json();
+      if (data.success) {
+        setBaristas(prev => [
+          ...prev,
+          {
+            _id: data.userId,
+            username: newBarista.username,
+            email: newBarista.email,
+            phno: newBarista.phno,
+            role: 'barista'
+          }
+        ]);
+        setNewBarista({ username: '', password: '', email: '', phno: '' });
+        setAddingBarista(false);
+      }
+    } catch (error) {
+      console.error('Failed to add barista:', error);
+    }
   };
 
-  if (!authorized) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (isLoading) {
+    return <LoadingSpinner message="Loading baristas..." />;
   }
 
   return (
-    <>
-      <Navbar />
-      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20 relative">
-        {/* Replace logout button with sidebar toggle */}
-        <div className="flex justify-end px-4 pt-4 absolute top-0 right-0 left-0 z-50 pointer-events-none">
-          <button
-            type="button"
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="bg-orange-500 text-white p-2 rounded-xl hover:bg-orange-600 transition flex items-center pointer-events-auto"
-            aria-label="Menu"
-          >
-            <MenuIcon className="w-5 h-5" />
-          </button>
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20">
+      {/* Header */}
+      <div className="px-4 py-6">
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => router.back()}
+              className="p-2 rounded-full bg-white shadow-md hover:shadow-lg transition"
+              aria-label="Go back"
+            >
+              <ArrowLeft className="w-5 h-5 text-orange-500" />
+            </button>
+            <h1 className="text-3xl font-bold text-orange-800">
+              Barista Management
+            </h1>
+          </div>
         </div>
 
-        <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-        
-        <div className="px-4 py-6">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <img src="/logo.png" alt="" className="-my-32" />
-            
-          {/* Search Bar */}
-          <div className="mb-6 relative">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-            <input
-              type="text"
-              placeholder="Search for coffee, pastries..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-12 pr-12 py-4 rounded-2xl border-0 focus:outline-none text-gray-700 bg-white shadow-lg focus:shadow-xl transition-all duration-300"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-orange-500 transition-colors"
-                onClick={() => setSearchTerm('')}
-                aria-label="Clear search"
-              >
-                <SearchX className="w-5 h-5" />
-              </button>
-            )}
-          </div>
-            {/* Banner section with continuous background */}
-            {/* <div className="bg-gradient-to-r from-orange-100 via-yellow-50 to-amber-100 rounded-2xl px-6 py-4 shadow-md flex items-center justify-between mb-6"> */}
-              {/* Left-aligned text content */}
-              {/* <div className="flex-1 text-left">
-                <span className="text-lg md:text-xl font-semibold text-orange-700 flex items-center gap-2">
-                  Where coffee and friends are always on a break
-                </span>
-              </div> */}
-              
-              {/* Right-aligned image */}
-              <div className="flex-shrink-0 ml-4">
-                <img
-                  src="/banner.png"
-                  alt="Chandler and Joey"
-                  className="w-100 h-49 md:w-32 md:h-32 object-cover ml-[-5] mb-[-10] rounded-3xl shadow-lg border-6 border-orange-200"
-                  style={{ background: 'none' }}
-                />
-              </div>
-            {/* </div> */}
-{/* 
-            <h1 className="text-3xl font-bold text-orange-800 my-3">
-              Menu
-            </h1> */}
-          </div>
-
-
-          {/* Category Filter - Horizontal Scroll */}
-          <div className="mb-8 overflow-x-auto scrollbar-hide">
-            <div className="flex space-x-3 pb-2" style={{ minWidth: 'max-content' }}>
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setSelectedCategory('all')}
-                className={`px-6 py-3 rounded-2xl font-medium whitespace-nowrap transition-all duration-300 flex items-center gap-2 ${
-                  selectedCategory === 'all'
-                    ? 'bg-orange-500 text-white shadow-lg'
-                    : 'bg-white text-orange-500 border-2 border-orange-200'
-                }`}
-              >
-                <ShoppingCart className="w-4 h-4" />
-                All
-              </motion.button>
-              {menuCategories.map((category) => (
-                <motion.button
-                  key={category.id}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setSelectedCategory(category.id)}
-                  className={`px-6 py-3 rounded-2xl font-medium whitespace-nowrap transition-all duration-300 flex items-center gap-2 ${
-                    selectedCategory === category.id
-                      ? 'bg-orange-500 text-white shadow-lg'
-                      : 'bg-white text-orange-500 border-2 border-orange-200'
-                  }`}
-                >
-                  {getCategoryIcon(category.id)}
-                  {category.name}
-                </motion.button>
-              ))}
-            </div>
-          </div>
-
-          {/* Menu Items - Dynamic Grid */}
-          <motion.div 
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+        {/* Add Barista Form */}
+        {addingBarista ? (
+          <motion.form
+            onSubmit={handleAddBarista}
+            className="bg-white p-6 rounded-3xl shadow-md mb-8"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            {filteredItems.map((item, index) => {
-              const quantity = getCartQuantity(item.id);
-              return (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.1, duration: 0.3 }}
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-white rounded-3xl shadow-lg overflow-hidden relative flex flex-col"
-                >
-                  {/* Item Image/Icon */}
-                  <div className="relative w-full aspect-square bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover w-full h-full"
-                      sizes="(min-width: 1024px) 20vw, (min-width: 768px) 25vw, 40vw"
-                      priority={index < 4}
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                    />
-                    {!item.available && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                        <span className="text-white text-xs font-bold">Out of Stock</span>
-                      </div>
-                    )}
-                  </div>
+            <h2 className="text-xl font-semibold text-gray-800 mb-4">
+              Add New Barista
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  value={newBarista.username}
+                  onChange={(e) => setNewBarista({ ...newBarista, username: e.target.value })}
+                  className="w-full p-3 rounded-2xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 transition"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  value={newBarista.email}
+                  onChange={(e) => setNewBarista({ ...newBarista, email: e.target.value })}
+                  className="w-full p-3 rounded-2xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 transition"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Phone Number
+                </label>
+                <input
+                  type="text"
+                  value={newBarista.phno}
+                  onChange={(e) => setNewBarista({ ...newBarista, phno: e.target.value })}
+                  className="w-full p-3 rounded-2xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 transition"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  value={newBarista.password}
+                  onChange={(e) => setNewBarista({ ...newBarista, password: e.target.value })}
+                  className="w-full p-3 rounded-2xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 transition"
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-4">
+              <button
+                type="button"
+                onClick={() => setAddingBarista(false)}
+                className="px-4 py-2 rounded-2xl bg-gray-200 text-gray-700 font-semibold transition-all duration-300 hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-2xl bg-orange-500 text-white font-semibold transition-all duration-300 hover:bg-orange-600 flex items-center gap-2"
+              >
+                <UserPlus className="w-5 h-5" />
+                Add Barista
+              </button>
+            </div>
+          </motion.form>
+        ) : (
+          <div className="mb-8">
+            <button
+              onClick={() => setAddingBarista(true)}
+              className="px-4 py-2 rounded-2xl bg-orange-500 text-white font-semibold transition-all duration-300 hover:bg-orange-600 flex items-center gap-2"
+            >
+              <UserPlus className="w-5 h-5" />
+              Add New Barista
+            </button>
+          </div>
+        )}
 
-                  <div className="p-3 flex-1">
-                    <div className="mb-2">
-                      <h3 className="text-sm font-bold text-gray-800 leading-tight mb-1">
-                        {item.name}
-                      </h3>
-                      <div className="flex items-center justify-between">
-                        <span className="text-lg font-bold text-orange-600">
-                          ₹{item.price}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Tags */}
-                    {item.tags && item.tags.length > 0 && (
-                      <div className="mb-2">
-                        <span className="text-xs bg-green-100 text-green-600 px-2 py-1 rounded-full">
-                          {item.tags[0]}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Add to Cart Button */}
-                    {item.available ? (
-                      quantity > 0 ? (
-                        <div className="flex items-center justify-between bg-orange-500 rounded-2xl p-2">
-                          <motion.button
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => {
-                              if (quantity === 1) {
-                                removeItem(item.id);
-                              } else {
-                                updateQuantity(item.id, quantity - 1);
+        {/* Barista List - Table */}
+        <motion.div
+          className="bg-white rounded-3xl shadow-md overflow-hidden"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Current Baristas
+            </h2>
+          </div>
+          <div className="p-6">
+            {baristas.length === 0 ? (
+              <div className="text-center py-16">
+                <h3 className="text-xl font-bold text-gray-700 mb-2">
+                  No baristas found
+                </h3>
+                <p className="text-gray-500 text-sm">
+                  Add new baristas using the form above
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-gray-100">
+                      <th className="pb-3 text-left text-sm font-semibold text-gray-600">
+                        Username
+                      </th>
+                      <th className="pb-3 text-left text-sm font-semibold text-gray-600">
+                        Email
+                      </th>
+                      <th className="pb-3 text-left text-sm font-semibold text-gray-600">
+                        Phone
+                      </th>
+                      <th className="pb-3 text-left text-sm font-semibold text-gray-600">
+                        Role
+                      </th>
+                      <th className="pb-3 text-right text-sm font-semibold text-gray-600">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {baristas.map((barista) => (
+                      <tr 
+                        key={barista._id}
+                        className="hover:bg-orange-50/50 transition-colors"
+                      >
+                        <td className="py-3 text-sm font-medium text-gray-800">
+                          {barista.username}
+                        </td>
+                        <td className="py-3 text-sm text-gray-600">
+                          {barista.email}
+                        </td>
+                        <td className="py-3 text-sm text-gray-600">
+                          {barista.phno}
+                        </td>
+                        <td className="py-3">
+                          <span className="text-xs font-medium px-2 py-1 bg-orange-100 text-orange-600 rounded-full">
+                            {barista.role}
+                          </span>
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            onClick={async () => {
+                              if (confirm('Are you sure you want to delete this barista?')) {
+                                try {
+                                  const res = await fetch(`/api/baristas/${barista._id}`, {
+                                    method: 'DELETE',
+                                  });
+                                  
+                                  if (!res.ok) throw new Error('Failed to delete barista');
+                                  
+                                  setBaristas(prev => prev.filter(b => b._id !== barista._id));
+                                } catch (error) {
+                                  console.error('Failed to delete barista:', error);
+                                }
                               }
                             }}
-                            className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
+                            className="p-1 text-gray-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50"
                           >
-                            <Minus className="w-4 h-4" />
-                          </motion.button>
-                          <span className="text-white font-bold text-lg">{quantity}</span>
-                          <motion.button
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => {
-                              updateQuantity(item.id, quantity + 1);
-                            }}
-                            className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-orange-500"
-                          >
-                            <Plus className="w-4 h-4" />
-                          </motion.button>
-                        </div>
-                      ) : (
-                        <motion.button
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => {
-                            addItem(item);
-                          }}
-                          className="w-full bg-white border-2 border-orange-500 text-orange-500 py-2 rounded-2xl font-bold text-sm transition-all duration-300 hover:bg-orange-500 hover:text-white flex items-center justify-center gap-1"
-                        >
-                          <Plus className="w-4 h-4" />
-                          ADD
-                        </motion.button>
-                      )
-                    ) : (
-                      <button className="w-full bg-gray-200 text-gray-400 py-2 rounded-2xl font-bold text-sm cursor-not-allowed">
-                        Out of Stock
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-
-          {/* No Results Message */}
-          {filteredItems.length === 0 && (
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-center py-16"
-            >
-              <Frown className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-gray-700 mb-2">No items found</h3>
-              <p className="text-gray-500 text-sm">Try adjusting your search or category filter</p>
-            </motion.div>
-          )}
-        </div>
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </motion.div>
       </div>
-    </>
+    </div>
   );
 }
