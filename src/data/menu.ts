@@ -11,140 +11,262 @@ export interface MenuItem {
 
 export const menuCategories = [
   { id: 'coffee', name: 'Coffee', icon: '☕' },
-  { id: 'pastries', name: 'Pastries', icon: '🥐' },
+  { id: 'shakes', name: 'Shakes & Smoothies', icon: '🥤' },
+  { id: 'snacks', name: 'Snacks', icon: '🍟' },
   { id: 'sandwiches', name: 'Sandwiches', icon: '🥪' },
   { id: 'desserts', name: 'Desserts', icon: '🍰' },
-  { id: 'beverages', name: 'Other Beverages', icon: '🥤' },
 ];
 
 export const menuItems: MenuItem[] = [
-  // Coffee
+  // Snacks
   {
     id: '1',
-    name: 'Central Perk Signature Blend',
-    description: 'Our house special coffee blend, just like the one served to the gang',
-    price: 4.99,
-    category: 'coffee',
-    image: '/Menu/cappuccino.jpg',
+    name: 'Loaded Fries',
+    description: 'Crispy fries loaded with cheese and toppings',
+    price: 90,
+    category: 'snacks',
+    image: '/Menu/loaded-fries.jpg',
     available: true,
-    tags: ['signature', 'hot']
+    tags: ['fries', 'cheesy', 'savory']
   },
   {
     id: '2',
-    name: 'Gunther\'s Special Espresso',
-    description: 'Strong and bold espresso, Gunther\'s personal favorite',
-    price: 3.99,
-    category: 'coffee',
-    image: '/Menu/espresso.jpg',
+    name: 'Loaded Nachos',
+    description: 'Crunchy nachos with cheese and toppings',
+    price: 100,
+    category: 'snacks',
+    image: '/Menu/loaded-nachos.jpg',
     available: true,
-    tags: ['strong', 'hot']
+    tags: ['nachos', 'cheesy', 'savory']
   },
   {
     id: '3',
-    name: 'Rachel\'s Vanilla Latte',
-    description: 'Smooth vanilla latte with a hint of sweetness',
-    price: 5.49,
-    category: 'coffee',
-    image: '/Menu/vanilla-latte.jpg',
+    name: 'Peri Peri Fries',
+    description: 'Spicy peri peri seasoned fries',
+    price: 60,
+    category: 'snacks',
+    image: '/Menu/peri-peri-fries.jpg',
     available: true,
-    tags: ['sweet', 'hot', 'vanilla']
+    tags: ['fries', 'spicy']
   },
   {
     id: '4',
-    name: 'Ross\'s Paleontology Pick-Me-Up',
-    description: 'Dark roast coffee for those long museum days',
-    price: 4.49,
-    category: 'coffee',
-    image: '/Menu/dark-roast.jpg',
+    name: 'Chicken Cutlet',
+    description: 'Crispy fried chicken cutlet',
+    price: 25,
+    category: 'snacks',
+    image: '/Menu/chicken-cutlet.jpg',
     available: true,
-    tags: ['dark', 'hot', 'strong']
+    tags: ['chicken', 'fried', 'snack']
   },
-  
-  // Pastries
   {
     id: '5',
-    name: 'Monica\'s Perfect Croissant',
-    description: 'Flaky, buttery croissant made with Monica\'s precision',
-    price: 3.49,
-    category: 'pastries',
-    image: '/Menu/croissant.jpg',
+    name: 'Chicken Samosa',
+    description: 'Deep-fried pastry with chicken filling',
+    price: 25,
+    category: 'snacks',
+    image: '/Menu/chicken-samosa.jpg',
     available: true,
-    tags: ['buttery', 'fresh']
+    tags: ['chicken', 'samosa', 'snack']
   },
   {
     id: '6',
-    name: 'Phoebe\'s Smelly Cat Muffin',
-    description: 'Blueberry muffin that\'s anything but smelly!',
-    price: 2.99,
-    category: 'pastries',
-    image: '/Menu/blueberry-muffin.jpg',
+    name: 'Pizza Pockets',
+    description: 'Stuffed pizza pockets (2 pcs)',
+    price: 40,
+    category: 'snacks',
+    image: '/Menu/pizza-pockets.jpg',
     available: true,
-    tags: ['blueberry', 'sweet']
+    tags: ['pizza', '2pcs', 'snack']
   },
-  
-  // Sandwiches
   {
     id: '7',
-    name: 'Joey\'s Meatball Sub',
-    description: 'Hearty meatball sub that even Joey would share... maybe',
-    price: 8.99,
-    category: 'sandwiches',
-    image: '/Menu/meatball-sub.jpg',
+    name: 'Cheesy Pizza Fingers',
+    description: 'Crispy cheesy pizza fingers (4 pcs)',
+    price: 50,
+    category: 'snacks',
+    image: '/Menu/cheesy-pizza-fingers.jpg',
     available: true,
-    tags: ['hearty', 'meat']
+    tags: ['pizza', 'cheesy', '4pcs']
   },
-  {
-    id: '8',
-    name: 'Chandler\'s Could-I-BE Grilled Cheese',
-    description: 'Classic grilled cheese with a twist of humor',
-    price: 6.49,
-    category: 'sandwiches',
-    image: '/Menu/grilled-cheese.jpg',
-    available: true,
-    tags: ['classic', 'cheese']
-  },
-  
+
   // Desserts
   {
-    id: '9',
-    name: 'The Cheesecake (That Fell Off a Truck)',
-    description: 'Decadent New York style cheesecake',
-    price: 6.99,
+    id: '8',
+    name: 'Choco lava',
+    description: 'Warm chocolate lava cake with gooey center',
+    price: 60,
     category: 'desserts',
-    image: '/Menu/cheesecake.jpg',
+    image: '/Menu/choco-lava.jpg',
     available: true,
-    tags: ['creamy', 'rich']
+    tags: ['chocolate', 'cake']
   },
+  {
+    id: '9',
+    name: 'Brownie',
+    description: 'Rich, fudgy chocolate brownie',
+    price: 80,
+    category: 'desserts',
+    image: '/Menu/brownie.jpg',
+    available: true,
+    tags: ['chocolate', 'fudgy']
+  },
+
+  // Waffles (under Desserts)
   {
     id: '10',
-    name: 'Marcel\'s Banana Bread',
-    description: 'Moist banana bread that even a monkey would love',
-    price: 4.49,
+    name: 'Vanilla Waffle - Milk/Dark/White',
+    description: 'Vanilla base with choice of milk, dark, or white chocolate',
+    price: 80,
     category: 'desserts',
-    image: '/Menu/banana-bread.jpg',
+    image: '/Menu/vanilla-waffle.jpg',
     available: true,
-    tags: ['banana', 'moist']
+    tags: ['vanilla', 'waffle']
   },
-  
-  // Other Beverages
   {
     id: '11',
-    name: 'Janice\'s OH-MY-GOD Smoothie',
-    description: 'Tropical fruit smoothie that\'s surprisingly refreshing',
-    price: 5.99,
-    category: 'beverages',
-    image: '/Menu/tropical-smoothie.jpg',
+    name: 'Vanilla Waffle - Hazelnut',
+    description: 'Vanilla base with hazelnut spread',
+    price: 90,
+    category: 'desserts',
+    image: '/Menu/vanilla-waffle-hazelnut.jpg',
     available: true,
-    tags: ['tropical', 'cold', 'healthy']
+    tags: ['vanilla', 'hazelnut', 'waffle']
   },
   {
     id: '12',
-    name: 'Mike\'s Piano Bar Hot Chocolate',
-    description: 'Rich hot chocolate perfect for a cozy evening',
-    price: 4.49,
-    category: 'beverages',
-    image: '/Menu/hot-chocolate.jpg',
+    name: 'Choco Waffle - Milk/Dark/White',
+    description: 'Chocolate base with milk, dark, or white chocolate',
+    price: 90,
+    category: 'desserts',
+    image: '/Menu/choco-waffle.jpg',
     available: true,
-    tags: ['chocolate', 'hot', 'cozy']
+    tags: ['chocolate', 'waffle']
+  },
+  {
+    id: '13',
+    name: 'Choco Waffle - Hazelnut',
+    description: 'Chocolate base with hazelnut spread',
+    price: 100,
+    category: 'desserts',
+    image: '/Menu/choco-waffle-hazelnut.jpg',
+    available: true,
+    tags: ['chocolate', 'hazelnut', 'waffle']
+  },
+  {
+    id: '14',
+    name: 'Red Velvet Waffle - Milk/Dark/White',
+    description: 'Red velvet base with milk, dark, or white chocolate',
+    price: 90,
+    category: 'desserts',
+    image: '/Menu/red-velvet-waffle.jpg',
+    available: true,
+    tags: ['red-velvet', 'waffle']
+  },
+  {
+    id: '15',
+    name: 'Red Velvet Waffle - Hazelnut',
+    description: 'Red velvet base with hazelnut spread',
+    price: 100,
+    category: 'desserts',
+    image: '/Menu/red-velvet-waffle-hazelnut.jpg',
+    available: true,
+    tags: ['red-velvet', 'hazelnut', 'waffle']
+  },
+
+  // Shakes & Smoothies
+  {
+    id: '16',
+    name: 'Protein Shake',
+    description: 'Protein-rich shake (Sujata mixer, with ice cream)',
+    price: 120,
+    category: 'shakes',
+    image: '/Menu/protein-shake.jpg',
+    available: true,
+    tags: ['protein', 'shake']
+  },
+  {
+    id: '17',
+    name: 'Milo Dinosaur',
+    description: 'Chocolate Milo shake topped with extra Milo',
+    price: 90,
+    category: 'shakes',
+    image: '/Menu/milo-dinosaur.jpg',
+    available: true,
+    tags: ['milo', 'shake']
+  },
+  {
+    id: '18',
+    name: 'Peanut Butter Smoothie',
+    description: 'Creamy peanut butter smoothie (blender, with ice cream)',
+    price: 90,
+    category: 'shakes',
+    image: '/Menu/peanut-butter-smoothie.jpg',
+    available: true,
+    tags: ['smoothie', 'peanut-butter']
+  },
+  {
+    id: '19',
+    name: 'Brownie Shake',
+    description: 'Thick shake blended with brownie',
+    price: 110,
+    category: 'shakes',
+    image: '/Menu/brownie-shake.jpg',
+    available: true,
+    tags: ['shake', 'brownie']
+  },
+
+  // Sandwiches
+  {
+    id: '20',
+    name: 'Chicken Sandwich',
+    description: 'Grilled chicken sandwich with fresh fillings',
+    price: 85,
+    category: 'sandwiches',
+    image: '/Menu/chicken-sandwich.jpg',
+    available: true,
+    tags: ['chicken', 'grilled']
+  },
+  {
+    id: '21',
+    name: 'Paneer Sandwich',
+    description: 'Grilled paneer sandwich with veggies',
+    price: 85,
+    category: 'sandwiches',
+    image: '/Menu/paneer-sandwich.jpg',
+    available: true,
+    tags: ['paneer', 'grilled', 'veg']
+  },
+
+  // Coffee
+  {
+    id: '22',
+    name: 'Black coffee',
+    description: 'Classic black coffee',
+    price: 25,
+    category: 'coffee',
+    image: '/Menu/black-coffee.jpg',
+    available: true,
+    tags: ['hot']
+  },
+  {
+    id: '23',
+    name: 'Iced coffee',
+    description: 'Chilled coffee over ice',
+    price: 30,
+    category: 'coffee',
+    image: '/Menu/iced-coffee.jpg',
+    available: true,
+    tags: ['cold']
+  },
+  {
+    id: '24',
+    name: 'Americano',
+    description: 'Espresso diluted with hot water',
+    price: 35,
+    category: 'coffee',
+    image: '/Menu/americano.jpg',
+    available: true,
+    tags: ['hot']
   }
 ];

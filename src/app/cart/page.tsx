@@ -130,9 +130,9 @@ export default function CartPage() {
                   {/* Item Details */}
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-gray-800 text-sm truncate">{item.name}</h3>
-                    <p className="text-xs text-gray-600">${item.price.toFixed(2)} each</p>
+                    <p className="text-xs text-gray-600">₹{item.price.toFixed(2)} each</p>
                     <p className="text-sm font-semibold text-orange-600">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      ₹{(item.price * item.quantity).toFixed(2)}
                     </p>
                   </div>
 
@@ -174,21 +174,13 @@ export default function CartPage() {
           <div className="space-y-3 mb-4">
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Items ({state.itemCount})</span>
-              <span className="font-semibold">${state.total.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Service Fee</span>
-              <span className="font-semibold">$1.99</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Tax</span>
-              <span className="font-semibold">${(state.total * 0.08).toFixed(2)}</span>
+              <span className="font-semibold">₹{state.total.toFixed(2)}</span>
             </div>
             <hr className="border-orange-200" />
             <div className="flex justify-between font-bold">
               <span>Total</span>
               <span className="text-orange-600">
-                ${(state.total + 1.99 + state.total * 0.08).toFixed(2)}
+                ₹{state.total.toFixed(2)}
               </span>
             </div>
           </div>
