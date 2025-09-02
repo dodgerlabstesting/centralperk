@@ -7,7 +7,7 @@ import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, M
 import Navbar from '@/components/Navbar';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import Sidebar from '@/components/Sidebar';
+import MenuSidebar from '@/components/MenuSidebar';
 
 export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -94,7 +94,7 @@ export default function MenuPage() {
     <>
       <Navbar />
       <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 pb-20 relative">
-        {/* Replace logout button with sidebar toggle */}
+        {/* Replace Sidebar with MenuSidebar */}
         <div className="flex justify-end px-4 pt-4 absolute top-0 right-0 left-0 z-50 pointer-events-none">
           <button
             type="button"
@@ -106,11 +106,10 @@ export default function MenuPage() {
           </button>
         </div>
 
-        <Sidebar 
+        <MenuSidebar 
           isOpen={isSidebarOpen} 
           onClose={() => setIsSidebarOpen(false)} 
           onLogout={handleLogout}
-          isAdmin={false} // Add this line to explicitly set non-admin status for menu page
         />
         
         <div className="px-4 py-6">
