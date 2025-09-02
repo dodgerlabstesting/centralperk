@@ -9,7 +9,10 @@ export async function GET() {
   try {
     await client.connect();
     const db = client.db(dbName);
-    const orders = await db.collection('Orders').find({}).toArray();
+    const orders = await db.collection('Orders')
+      .find({})
+      .sort({ date: -1, time: -1 })
+      .toArray();
     return NextResponse.json({ orders });
   } catch (err) {
     return NextResponse.json({ orders: [] });

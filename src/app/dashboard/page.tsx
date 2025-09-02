@@ -31,6 +31,25 @@ function parseTime(ts: string) {
   return new Date(2000, 0, 1, hours, minutes);
 }
 
+// Add the parseDateTime function at the top
+function parseDateTime(date: string, time: string) {
+  try {
+    if (!date) return new Date(0);
+    
+    const [month, day, year] = date.split('/').map(Number);
+    const [timeStr, modifier] = time.split(' ');
+    let [hours, minutes] = timeStr.split(':').map(Number);
+    
+    if (modifier === 'PM' && hours !== 12) hours += 12;
+    if (modifier === 'AM' && hours === 12) hours = 0;
+    
+    return new Date(year, month - 1, day, hours, minutes);
+  } catch (error) {
+    console.error('Error parsing date/time:', error);
+    return new Date(0);
+  }
+}
+
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
@@ -238,7 +257,11 @@ export default function DashboardPage() {
               
               <div className="divide-y divide-gray-200">
                 {[...orders]
-                  .sort((a, b) => parseTime(b.time).getTime() - parseTime(a.time).getTime())
+                  .sort((a, b) => {
+                    const dateTimeA = parseDateTime(a.date || '', a.time);
+                    const dateTimeB = parseDateTime(b.date || '', b.time);
+                    return dateTimeB.getTime() - dateTimeA.getTime();
+                  })
                   .map((order, index) => (
                   <motion.div
                     key={order.id}

@@ -22,6 +22,30 @@ interface Order {
   date: string;
 }
 
+function parseDateTime(date: string, time: string) {
+  try {
+    // Handle case when date might be missing
+    if (!date) return new Date(0);
+    
+    // Parse date in format "MM/DD/YYYY"
+    const [month, day, year] = date.split('/').map(Number);
+    
+    // Parse time in format "HH:MM AM/PM"
+    const [timeStr, modifier] = time.split(' ');
+    let [hours, minutes] = timeStr.split(':').map(Number);
+    
+    // Convert to 24-hour format
+    if (modifier === 'PM' && hours !== 12) hours += 12;
+    if (modifier === 'AM' && hours === 12) hours = 0;
+    
+    // Create Date object (months are 0-based in JS Date)
+    return new Date(year, month - 1, day, hours, minutes);
+  } catch (error) {
+    console.error('Error parsing date/time:', error);
+    return new Date(0); // Return epoch date for invalid dates
+  }
+}
+
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -58,20 +82,27 @@ export default function OrdersPage() {
     fetchOrders();
   }, [router]);
 
-  const filteredOrders = orders.filter(order => {
-    if (!searchTerm) return true;
-    
-    switch (filterType) {
-      case 'id':
-        return String(order.id).toLowerCase().includes(searchTerm.toLowerCase());
-      case 'date':
-        return String(order.date).includes(searchTerm);
-      case 'status':
-        return String(order.status).toLowerCase().includes(searchTerm.toLowerCase());
-      default:
-        return true;
-    }
-  });
+  const filteredOrders = orders
+    .filter(order => {
+      if (!searchTerm) return true;
+      
+      switch (filterType) {
+        case 'id':
+          return String(order.id).toLowerCase().includes(searchTerm.toLowerCase());
+        case 'date':
+          return String(order.date).includes(searchTerm);
+        case 'status':
+          return String(order.status).toLowerCase().includes(searchTerm.toLowerCase());
+        default:
+          return true;
+      }
+    })
+    .sort((a, b) => {
+      // First compare dates
+      const dateTimeA = parseDateTime(a.date || '', a.time);
+      const dateTimeB = parseDateTime(b.date || '', b.time);
+      return dateTimeB.getTime() - dateTimeA.getTime(); // Latest first
+    });
 
   return (
     <>
