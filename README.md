@@ -22,7 +22,7 @@ For café staff:
 
 ## 🖥️ Tech Stack  
 
-### **Frontend**  
+### **Frontend** 
 - **React.js + Vite** (Fast development & optimized builds)  
 - **Tailwind CSS** (Responsive UI with modern design)  
 - **React Router** (Smooth navigation between pages)  
