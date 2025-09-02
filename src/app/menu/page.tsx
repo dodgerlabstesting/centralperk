@@ -4,10 +4,10 @@ import { motion } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
 import { menuItems, menuCategories, MenuItem } from '@/data/menu';
 import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown, LogOut, Menu as MenuIcon } from 'lucide-react';
-import Navbar from '@/components/Navbar';
+import Navbar from '../../components/Navbar';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import Sidebar from '@/components/Sidebar';
+import Sidebar from '../../components/Sidebar';
 
 export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { LogOut, UserPlus, Trash2, Menu as MenuIcon } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
+import Sidebar from '../../components/Sidebar';
 
 interface OrderItem {
   name: string;

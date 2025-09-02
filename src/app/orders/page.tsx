@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X, Filter, ArrowLeft, Loader } from 'lucide-react';
-import Navbar from '@/components/Navbar';
+import Navbar from '../../components/Navbar';
 
 interface OrderItem {
   name: string;
