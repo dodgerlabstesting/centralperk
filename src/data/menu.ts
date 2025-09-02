@@ -33,11 +33,11 @@ export const menuItems: MenuItem[] = [
 
   // Waffles
   { id: '10', name: 'Vanilla Waffle - Milk/Dark/White', description: 'Vanilla base with choice of milk, dark or white chocolate', price: 80, category: 'desserts', image: '/Menu/vanilla-waffle.jpg', available: true, tags: ['vanilla', 'waffle'] },
-  { id: '11', name: 'Vanilla Waffle - Hazelnut', description: 'Vanilla base with hazelnut spread', price: 90, category: 'desserts', image: '/Menu/vanilla-hazelnut-waffle.jpg', available: true, tags: ['vanilla', 'hazelnut'] },
-  { id: '12', name: 'Choco Waffle - Milk/Dark/White', description: 'Chocolate base with choice of milk, dark or white chocolate', price: 90, category: 'desserts', image: '/Menu/choco-waffle.jpg', available: true, tags: ['chocolate', 'waffle'] },
-  { id: '13', name: 'Choco Waffle - Hazelnut', description: 'Chocolate base with hazelnut spread', price: 100, category: 'desserts', image: '/Menu/choco-hazelnut-waffle.jpg', available: true, tags: ['chocolate', 'hazelnut'] },
+  { id: '11', name: 'Vanilla Waffle - Hazelnut', description: 'Vanilla base with hazelnut spread', price: 90, category: 'desserts', image: '/Menu/vanilla-waffle.jpg', available: true, tags: ['vanilla', 'hazelnut'] },
+  { id: '12', name: 'Choco Waffle - Milk/Dark/White', description: 'Chocolate base with choice of milk, dark or white chocolate', price: 90, category: 'desserts', image: '/Menu/chocolate-waffle.jpg', available: true, tags: ['chocolate', 'waffle'] },
+  { id: '13', name: 'Choco Waffle - Hazelnut', description: 'Chocolate base with hazelnut spread', price: 100, category: 'desserts', image: '/Menu/chocolate-waffle.jpg', available: true, tags: ['chocolate', 'hazelnut'] },
   { id: '14', name: 'Red Velvet Waffle - Milk/Dark/White', description: 'Red velvet base with choice of milk, dark or white chocolate', price: 90, category: 'desserts', image: '/Menu/red-velvet-waffle.jpg', available: true, tags: ['red-velvet', 'waffle'] },
-  { id: '15', name: 'Red Velvet Waffle - Hazelnut', description: 'Red velvet base with hazelnut spread', price: 100, category: 'desserts', image: '/Menu/red-velvet-hazelnut-waffle.jpg', available: true, tags: ['red-velvet', 'hazelnut'] },
+  { id: '15', name: 'Red Velvet Waffle - Hazelnut', description: 'Red velvet base with hazelnut spread', price: 100, category: 'desserts', image: '/Menu/red-velvet-waffle.jpg', available: true, tags: ['red-velvet', 'hazelnut'] },
 
   // Shakes & Smoothies
   { id: '16', name: 'Protein Shake', description: 'Protein-rich shake with ice cream (Sujata mixer)', price: 120, category: 'shakes', image: '/Menu/protein-shake.jpg', available: true, tags: ['protein', 'shake'] },
