@@ -186,7 +186,7 @@ export default function BaristaManagementPage() {
           </div>
         )}
 
-        {/* Barista List - Table */}
+        {/* Barista List - Cards */}
         <motion.div
           className="bg-white rounded-3xl shadow-md overflow-hidden"
           initial={{ opacity: 0, y: 20 }}
@@ -209,73 +209,57 @@ export default function BaristaManagementPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-gray-100">
-                      <th className="pb-3 text-left text-sm font-semibold text-gray-600">
-                        Username
-                      </th>
-                      <th className="pb-3 text-left text-sm font-semibold text-gray-600">
-                        Email
-                      </th>
-                      <th className="pb-3 text-left text-sm font-semibold text-gray-600">
-                        Phone
-                      </th>
-                      <th className="pb-3 text-left text-sm font-semibold text-gray-600">
-                        Role
-                      </th>
-                      <th className="pb-3 text-right text-sm font-semibold text-gray-600">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {baristas.map((barista) => (
-                      <tr 
-                        key={barista._id}
-                        className="hover:bg-orange-50/50 transition-colors"
-                      >
-                        <td className="py-3 text-sm font-medium text-gray-800">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {baristas.map((barista) => (
+                  <motion.div
+                    key={barista._id}
+                    className="bg-orange-50/50 rounded-2xl p-4 hover:shadow-md transition-all"
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    whileHover={{ scale: 1.02 }}
+                  >
+                    <div className="flex justify-between items-start mb-3">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-800">
                           {barista.username}
-                        </td>
-                        <td className="py-3 text-sm text-gray-600">
-                          {barista.email}
-                        </td>
-                        <td className="py-3 text-sm text-gray-600">
-                          {barista.phno}
-                        </td>
-                        <td className="py-3">
-                          <span className="text-xs font-medium px-2 py-1 bg-orange-100 text-orange-600 rounded-full">
-                            {barista.role}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right">
-                          <button
-                            onClick={async () => {
-                              if (confirm('Are you sure you want to delete this barista?')) {
-                                try {
-                                  const res = await fetch(`/api/baristas/${barista._id}`, {
-                                    method: 'DELETE',
-                                  });
-                                  
-                                  if (!res.ok) throw new Error('Failed to delete barista');
-                                  
-                                  setBaristas(prev => prev.filter(b => b._id !== barista._id));
-                                } catch (error) {
-                                  console.error('Failed to delete barista:', error);
-                                }
-                              }
-                            }}
-                            className="p-1 text-gray-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </h3>
+                        <span className="text-xs font-medium px-2 py-1 bg-orange-100 text-orange-600 rounded-full">
+                          {barista.role}
+                        </span>
+                      </div>
+                      <button
+                        onClick={async () => {
+                          if (confirm('Are you sure you want to delete this barista?')) {
+                            try {
+                              const res = await fetch(`/api/baristas/${barista._id}`, {
+                                method: 'DELETE',
+                              });
+                              
+                              if (!res.ok) throw new Error('Failed to delete barista');
+                              
+                              setBaristas(prev => prev.filter(b => b._id !== barista._id));
+                            } catch (error) {
+                              console.error('Failed to delete barista:', error);
+                            }
+                          }
+                        }}
+                        className="p-2 text-gray-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center text-sm text-gray-600">
+                        <span className="font-medium mr-2">Email:</span>
+                        {barista.email}
+                      </div>
+                      <div className="flex items-center text-sm text-gray-600">
+                        <span className="font-medium mr-2">Phone:</span>
+                        {barista.phno}
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
               </div>
             )}
           </div>
