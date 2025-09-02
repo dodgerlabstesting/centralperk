@@ -15,6 +15,8 @@ export default function MenuPage() {
   const { state, addItem, updateQuantity, removeItem } = useCart();
   const router = useRouter();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [menuStatus, setMenuStatus] = useState<'open' | 'closed'>('open');
+  const [isStatusLoading, setIsStatusLoading] = useState(true);
 
   // Check for verification (userName, userPhno, userEmail in localStorage)
   useEffect(() => {
@@ -77,6 +79,17 @@ export default function MenuPage() {
     addItem(item);
   };
 
+  useEffect(() => {
+    fetch('/api/toggle-menu-status')
+      .then(res => res.json())
+      .then((data: { success: boolean; status: 'open' | 'closed' }) => {
+        if (data.success) {
+          setMenuStatus(data.status);
+        }
+        setIsStatusLoading(false);
+      });
+  }, []);
+
   return (
     <>
       <Navbar />
@@ -93,7 +106,12 @@ export default function MenuPage() {
           </button>
         </div>
 
-        <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+        <Sidebar 
+          isOpen={isSidebarOpen} 
+          onClose={() => setIsSidebarOpen(false)} 
+          onLogout={handleLogout}
+          isAdmin={false} // Add this line to explicitly set non-admin status for menu page
+        />
         
         <div className="px-4 py-6">
           {/* Header */}
@@ -180,6 +198,18 @@ export default function MenuPage() {
             </div>
           </div>
 
+          {/* Closed Status Message */}
+          {menuStatus === 'closed' && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-red-50 border-2 border-red-200 rounded-xl p-6 mb-8 text-center"
+            >
+              <h2 className="text-2xl font-bold text-red-600 mb-2">Sorry, we are closed right now</h2>
+              <p className="text-red-500">Please check back later!</p>
+            </motion.div>
+          )}
+
           {/* Menu Items - Dynamic Grid */}
           <motion.div 
             className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
@@ -189,6 +219,8 @@ export default function MenuPage() {
           >
             {filteredItems.map((item, index) => {
               const quantity = getCartQuantity(item.id);
+              const isDisabled = menuStatus === 'closed';
+              
               return (
                 <motion.div
                   key={item.id}
@@ -196,7 +228,9 @@ export default function MenuPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: index * 0.1, duration: 0.3 }}
                   whileHover={{ scale: 1.02 }}
-                  className="bg-white rounded-3xl shadow-lg overflow-hidden relative flex flex-col"
+                  className={`bg-white rounded-3xl shadow-lg overflow-hidden relative flex flex-col ${
+                    isDisabled ? 'opacity-50' : ''
+                  }`}
                 >
                   {/* Item Image/Icon */}
                   <div className="relative w-full aspect-square bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center">
@@ -238,7 +272,7 @@ export default function MenuPage() {
                     )}
 
                     {/* Add to Cart Button */}
-                    {item.available ? (
+                    {item.available && !isDisabled ? (
                       quantity > 0 ? (
                         <div className="flex items-center justify-between bg-orange-500 rounded-2xl p-2">
                           <motion.button
@@ -278,8 +312,11 @@ export default function MenuPage() {
                         </motion.button>
                       )
                     ) : (
-                      <button className="w-full bg-gray-200 text-gray-400 py-2 rounded-2xl font-bold text-sm cursor-not-allowed">
-                        Out of Stock
+                      <button 
+                        className="w-full bg-gray-200 text-gray-400 py-2 rounded-2xl font-bold text-sm cursor-not-allowed"
+                        disabled
+                      >
+                        {isDisabled ? 'Currently Closed' : 'Out of Stock'}
                       </button>
                     )}
                   </div>
