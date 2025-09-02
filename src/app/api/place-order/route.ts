@@ -26,7 +26,12 @@ export async function POST(req: Request) {
       minute: '2-digit',
       hour12: true,
     });
-    const kolkataDate = kolkataDateObj.toISOString().slice(0, 10); // YYYY-MM-DD
+
+    // Format date as YYYY-MM-DD
+    const year = kolkataDateObj.getFullYear();
+    const month = String(kolkataDateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(kolkataDateObj.getDate()).padStart(2, '0');
+    const kolkataDate = `${year}-${month}-${day}`;
 
     // Generate a unique id (could use nanoid or similar in real apps)
     order.id = order.id || Math.floor(1000 + Math.random() * 9000);

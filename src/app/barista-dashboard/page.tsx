@@ -51,7 +51,7 @@ export default function BaristaDashboardPage() {
         }
         // Start polling only after auth
         interval = setInterval(async () => {
-          const ordersRes = await fetch('/api/get-orders');
+          const ordersRes = await fetch('/api/get-barista-orders');
           const ordersData = await ordersRes.json();
           const newOrders = ordersData.orders || [];
           const newOrderIds = newOrders.map((o: any) => o.id);
@@ -106,34 +106,48 @@ export default function BaristaDashboardPage() {
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   if (!authorized) return null;
 
-  // Helper to convert date and time to a comparable value
-  function parseDateTime(date: string | undefined, time: string) {
-    const [hours, minutes] = time.split(':')[0].split(' ')[0].split(':').map(Number);
-    const modifier = time.split(' ')[1];
-    let adjustedHours = hours;
+  function compareDateTime(a: Order, b: Order) {
+    // Compare dates first
+    const [monthA, dayA, yearA] = (a.date || '').split('/').map(Number);
+    const [monthB, dayB, yearB] = (b.date || '').split('/').map(Number);
     
-    if (modifier === 'PM' && hours !== 12) adjustedHours += 12;
-    if (modifier === 'AM' && hours === 12) adjustedHours = 0;
+    // Compare years
+    if (yearA !== yearB) return yearA - yearB;
+    // Compare months
+    if (monthA !== monthB) return monthA - monthB;
+    // Compare days
+    if (dayA !== dayB) return dayA - dayB;
     
-    const dateStr = date || new Date().toISOString().slice(0, 10); // Use current date if date is undefined
-    return new Date(`${dateStr}T${adjustedHours.toString().padStart(2, '0')}:${minutes}:00`);
+    // If dates are equal, compare times
+    const [timeStrA, modifierA] = a.time.split(' ');
+    const [timeStrB, modifierB] = b.time.split(' ');
+    let [hoursA, minutesA] = timeStrA.split(':').map(Number);
+    let [hoursB, minutesB] = timeStrB.split(':').map(Number);
+    
+    // AM comes before PM
+    if (modifierA !== modifierB) {
+      return modifierA === 'AM' ? -1 : 1;
+    }
+    
+    // Convert to 24-hour format within the same period (AM or PM)
+    if (modifierA === 'PM' && hoursA !== 12) hoursA += 12;
+    if (modifierA === 'AM' && hoursA === 12) hoursA = 0;
+    if (modifierB === 'PM' && hoursB !== 12) hoursB += 12;
+    if (modifierB === 'AM' && hoursB === 12) hoursB = 0;
+    
+    // Compare hours
+    if (hoursA !== hoursB) return hoursA - hoursB;
+    // Compare minutes
+    return minutesA - minutesB;
   }
 
   const pendingOrders = orders
     .filter(order => order.status !== 'delivered')
-    .sort((a, b) => {
-      const dateTimeA = parseDateTime(a.date, a.time);
-      const dateTimeB = parseDateTime(b.date, b.time);
-      return dateTimeA.getTime() - dateTimeB.getTime();
-    });
+    .sort((a, b) => compareDateTime(b, a)); // Changed to sort in reverse order
 
   const deliveredOrders = orders
     .filter(order => order.status === 'delivered')
-    .sort((a, b) => {
-      const dateTimeA = parseDateTime(a.date, a.time);
-      const dateTimeB = parseDateTime(b.date, b.time);
-      return dateTimeB.getTime() - dateTimeA.getTime(); // Reverse order for delivered orders
-    });
+    .sort(compareDateTime); // Changed to sort in reverse order
 
   const getButtonConfig = (status: Order['status']) => {
     switch (status) {
