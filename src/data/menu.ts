@@ -183,7 +183,7 @@ export const menuItems: MenuItem[] = [
     category: 'shakes',
     image: '/Menu/protein-shake.jpg',
     available: true,
-    tags: ['protein', 'shake']
+    tags: ['protein', 'shake', 'mix']
   },
   {
     id: '17',
@@ -193,7 +193,7 @@ export const menuItems: MenuItem[] = [
     category: 'shakes',
     image: '/Menu/milo-dinosaur.jpg',
     available: true,
-    tags: ['milo', 'shake']
+    tags: ['milo', 'shake', 'dinosaur']
   },
   {
     id: '18',
@@ -203,7 +203,7 @@ export const menuItems: MenuItem[] = [
     category: 'shakes',
     image: '/Menu/peanut-butter-smoothie.jpg',
     available: true,
-    tags: ['smoothie', 'peanut-butter']
+    tags: ['smoothie', 'peanut-butter','peanut', 'butter']
   },
   {
     id: '19',
@@ -247,7 +247,7 @@ export const menuItems: MenuItem[] = [
     category: 'coffee',
     image: '/Menu/black-coffee.jpg',
     available: true,
-    tags: ['hot']
+    tags: ['hot','black','coffee','classic']
   },
   {
     id: '23',
@@ -257,7 +257,7 @@ export const menuItems: MenuItem[] = [
     category: 'coffee',
     image: '/Menu/iced-coffee.jpg',
     available: true,
-    tags: ['cold']
+    tags: ['cold','chill','coffee','iced']
   },
   {
     id: '24',
@@ -267,6 +267,6 @@ export const menuItems: MenuItem[] = [
     category: 'coffee',
     image: '/Menu/americano.jpg',
     available: true,
-    tags: ['hot']
+    tags: ['hot','americano','espresso','coffee']
   }
 ];
