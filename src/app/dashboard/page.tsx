@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { LogOut, UserPlus, Trash2, Menu as MenuIcon } from 'lucide-react';
-import Sidebar from '../../components/Sidebar';
+import { LogOut, UserPlus, Trash2 } from 'lucide-react';
 
 interface OrderItem {
   name: string;
@@ -21,6 +20,13 @@ interface Order {
   date?: string;
   _id?: any;
 }
+interface Barista {
+  _id: string;
+  username: string;
+  email: string;
+  phno: string;
+  role: string;
+}
 
 // Helper to convert "10:30 AM" to a Date object for sorting
 function parseTime(ts: string) {
@@ -36,9 +42,16 @@ export default function DashboardPage() {
   const [authorized, setAuthorized] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [selectedTab, setSelectedTab] = useState<'orders' | 'analytics'>('orders');
+  const [selectedTab, setSelectedTab] = useState<'orders' | 'analytics' | 'baristas'>('orders');
   const [prevOrderIds, setPrevOrderIds] = useState<string[]>([]);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [baristas, setBaristas] = useState<Barista[]>([]);
+  const [newBarista, setNewBarista] = useState({ 
+    username: '', 
+    password: '', 
+    email: '', 
+    phno: '' 
+  });
+  const [addingBarista, setAddingBarista] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -120,37 +133,59 @@ export default function DashboardPage() {
     router.replace('/login');
   }
 
+  useEffect(() => {
+    if (selectedTab === 'baristas') {
+      fetch('/api/baristas')
+        .then(res => res.json())
+        .then(data => setBaristas(data.users));
+    }
+  }, [selectedTab]);
+
+  const handleAddBarista = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/baristas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newBarista),
+      });
+      
+      if (!res.ok) throw new Error('Failed to add barista');
+      
+      const data = await res.json();
+      if (data.success) {
+        setBaristas(prev => [
+          ...prev,
+          {
+            _id: data.userId,
+            username: newBarista.username,
+            email: newBarista.email,
+            phno: newBarista.phno,
+            role: data.role || 'barista'
+          }
+        ]);
+        setNewBarista({ username: '', password: '', email: '', phno: '' });
+        setAddingBarista(false);
+      }
+    } catch (error) {
+      console.error('Failed to add barista:', error);
+    }
+  };
+
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   if (!authorized || role === 'barista') return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        {/* Sidebar Toggle */}
-        <div className="flex justify-end px-4 pt-4 absolute top-0 right-0 left-0 z-50 pointer-events-none">
-          <button
-            type="button"
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="bg-orange-500 text-white p-2 rounded-xl hover:bg-orange-600 transition flex items-center pointer-events-auto"
-            aria-label="Menu"
-          >
-            <MenuIcon className="w-5 h-5" />
-          </button>
-        </div>
-
-        <Sidebar 
-          isOpen={isSidebarOpen} 
-          onClose={() => setIsSidebarOpen(false)}
-          items={[
-            { 
-              label: 'Manage Baristas', 
-              icon: <UserPlus className="w-5 h-5" />, 
-              onClick: () => router.push('/barista-management') 
-            }
-          ]}
-          onLogout={handleLogout}
-          isAdmin={true} // Add this line to enable admin features in sidebar
-        />
+        {/* Logout Button */}
+        <button
+          onClick={handleLogout}
+          className="absolute top-1 right-4 flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-xl font-semibold hover:bg-red-700 transition z-50"
+        >
+          <LogOut className="w-5 h-5" />
+          Logout
+        </button>
 
         {/* Header */}
         <motion.div
@@ -192,6 +227,16 @@ export default function DashboardPage() {
               }`}
             >
               📊 Analytics
+            </button>
+            <button
+              onClick={() => setSelectedTab('baristas')}
+              className={`px-6 py-3 rounded-md font-semibold transition-all duration-300 ${
+                selectedTab === 'baristas'
+                  ? 'bg-orange-500 text-white shadow-md'
+                  : 'text-orange-500 hover:bg-orange-50'
+              }`}
+            >
+              👥 Baristas
             </button>
           </div>
         </motion.div>
@@ -299,6 +344,102 @@ export default function DashboardPage() {
               </div>
             </motion.div>
           </>
+        ) : selectedTab === 'baristas' ? (
+          /* Baristas Management Tab */
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white rounded-2xl shadow-lg p-6"
+          >
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Manage Baristas</h2>
+              <button
+                onClick={() => setAddingBarista(true)}
+                className="bg-orange-500 text-white px-4 py-2 rounded-xl flex items-center gap-2 hover:bg-orange-600 transition"
+              >
+                <UserPlus className="w-5 h-5" />
+                Add Barista
+              </button>
+            </div>
+
+            {addingBarista && (
+              <motion.form
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-6 p-4 bg-orange-50 rounded-xl"
+                onSubmit={handleAddBarista}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    placeholder="Username"
+                    value={newBarista.username}
+                    onChange={(e) => setNewBarista(prev => ({ ...prev, username: e.target.value }))}
+                    className="p-2 rounded-lg border border-gray-300 text-gray-900 placeholder:text-gray-500"
+                    required
+                  />
+                  <input
+                    type="password"
+                    placeholder="Password"
+                    value={newBarista.password}
+                    onChange={(e) => setNewBarista(prev => ({ ...prev, password: e.target.value }))}
+                    className="p-2 rounded-lg border border-gray-300 text-gray-900 placeholder:text-gray-500"
+                    required
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email"
+                    value={newBarista.email}
+                    onChange={(e) => setNewBarista(prev => ({ ...prev, email: e.target.value }))}
+                    className="p-2 rounded-lg border border-gray-300 text-gray-900 placeholder:text-gray-500"
+                    required
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Phone Number"
+                    value={newBarista.phno}
+                    onChange={(e) => setNewBarista(prev => ({ ...prev, phno: e.target.value }))}
+                    className="p-2 rounded-lg border border-gray-300 text-gray-900 placeholder:text-gray-500"
+                    required
+                  />
+                </div>
+                <div className="mt-4 flex gap-2 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setAddingBarista(false)}
+                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                  >
+                    Add Barista
+                  </button>
+                </div>
+              </motion.form>
+            )}
+
+            {/* Update the barista list display */}
+            <div className="divide-y divide-gray-200">
+              {baristas.map((barista) => (
+                <div key={barista._id} className="py-4 flex justify-between items-center">
+                  <div>
+                    <h3 className="font-medium text-gray-800">{barista.username}</h3>
+                    <p className="text-sm text-gray-600">{barista.email}</p>
+                    <p className="text-sm text-gray-600">{barista.phno}</p>
+                  </div>
+                  <button
+                    className="text-red-500 hover:text-red-700 p-2"
+                    onClick={() => {/* Implement delete functionality */}}
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </motion.div>
         ) : (
           /* Analytics Tab */
           <motion.div 
