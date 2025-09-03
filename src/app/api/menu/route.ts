@@ -1,40 +1,90 @@
 import { NextResponse } from 'next/server';
-import path from 'path';
-import { promises as fs } from 'fs';
+import clientPromise from '@/lib/mongodb';
+import { ObjectId } from 'mongodb';
 
-const menuPath = path.join(process.cwd(), 'src/data/menuData.json');
+const DB_NAME = process.env.DB_NAME;
+const COLLECTION_NAME = 'Menu';
+
+interface MenuItem {
+  id: string;
+  name: string;
+  description: string;
+  price: number; // Keep as number
+  category: string;
+  image: string;
+  available: boolean;
+  tags: string[];
+}
+
+interface MenuCategory {
+  id: string;
+  name: string;
+  icon: string;
+  emoji: string;
+}
+
+interface MenuDocument {
+  _id?: ObjectId;
+  type: 'menu';
+  items: MenuItem[];
+  categories: MenuCategory[];
+}
 
 export async function GET() {
   try {
-    const fileContents = await fs.readFile(menuPath, 'utf8');
-    const menuData = JSON.parse(fileContents);
+    const client = await clientPromise;
+    const db = client.db(DB_NAME);
+    
+    const menuDoc = await db.collection<MenuDocument>(COLLECTION_NAME).findOne({ type: 'menu' });
+    
+    if (!menuDoc) {
+      return NextResponse.json({ items: [], categories: [] });
+    }
+    
+    const { _id, type, ...menuData } = menuDoc;
     return NextResponse.json(menuData);
   } catch (error) {
+    console.error('GET Error:', error);
     return NextResponse.json({ error: 'Failed to load menu' }, { status: 500 });
   }
 }
 
-// Add POST method for creating new items and categories
 export async function POST(req: Request) {
   try {
     const updates = await req.json();
-    const fileContents = await fs.readFile(menuPath, 'utf8');
-    const currentData = JSON.parse(fileContents);
+    const client = await clientPromise;
+    const db = client.db(DB_NAME);
+    const collection = db.collection<MenuDocument>(COLLECTION_NAME);
+    
+    let menuDoc = await collection.findOne({ type: 'menu' });
+    
+    if (!menuDoc) {
+      const newMenuDoc: MenuDocument = { type: 'menu', items: [], categories: [] };
+      await collection.insertOne(newMenuDoc);
+      // Don't assign newMenuDoc to menuDoc, just proceed with the operations
+    }
 
-    // Handle new item creation
     if (updates.type === 'item') {
-      const newItem = updates.data;
-      currentData.items.push(newItem);
+      const newItem = {
+        ...updates.data,
+        price: Number(updates.data.price) // Ensure price is number
+      } as MenuItem;
       
-      await fs.writeFile(menuPath, JSON.stringify(currentData, null, 2));
+      await collection.updateOne(
+        { type: 'menu' },
+        { $push: { items: newItem } } as any
+      );
+      
       return NextResponse.json({ success: true, data: newItem });
     }
-    // Handle new category creation
     else if (updates.type === 'category') {
-      const newCategory = updates.data;
-      currentData.categories.push(newCategory);
+      const newCategory = updates.data as MenuCategory;
       
-      await fs.writeFile(menuPath, JSON.stringify(currentData, null, 2));
+      await collection.updateOne(
+        { type: 'menu' },
+        { $push: { categories: newCategory } } as any
+      );
+      
       return NextResponse.json({ success: true, data: newCategory });
     }
 
@@ -48,34 +98,43 @@ export async function POST(req: Request) {
 export async function PUT(req: Request) {
   try {
     const updates = await req.json();
-    const fileContents = await fs.readFile(menuPath, 'utf8');
-    const currentData = JSON.parse(fileContents);
+    const client = await clientPromise;
+    const db = client.db(DB_NAME);
+    const collection = db.collection<MenuDocument>(COLLECTION_NAME);
 
-    // Handle item updates
     if (updates.type === 'item') {
-      const updatedItems = currentData.items.map((item: any) => 
-        item.id === updates.data.id ? updates.data : item
+      const updatedItem = {
+        ...updates.data,
+        price: Number(updates.data.price) // Ensure price is number
+      } as MenuItem;
+      
+      const result = await collection.updateOne(
+        { type: 'menu', 'items.id': updatedItem.id },
+        { $set: { 'items.$': updatedItem } } as any
       );
       
-      await fs.writeFile(menuPath, JSON.stringify({ 
-        ...currentData, 
-        items: updatedItems 
-      }, null, 2));
+      if (result.matchedCount === 0) {
+        return NextResponse.json({ error: 'Item not found' }, { status: 404 });
+      }
       
-      return NextResponse.json({ success: true, data: updates.data });
+      return NextResponse.json({ success: true, data: updatedItem });
     }
-    // Handle category updates
     else if (updates.type === 'categories') {
-      await fs.writeFile(menuPath, JSON.stringify({ 
-        ...currentData, 
-        categories: updates.data 
-      }, null, 2));
+      await collection.updateOne(
+        { type: 'menu' },
+        { $set: { categories: updates.data } } as any
+      );
       
       return NextResponse.json({ success: true });
     }
-    // Handle full menu update
     else {
-      await fs.writeFile(menuPath, JSON.stringify(updates, null, 2));
+      const { _id, ...menuData } = updates;
+      await collection.replaceOne(
+        { type: 'menu' },
+        { type: 'menu', ...menuData },
+        { upsert: true }
+      );
+      
       return NextResponse.json({ success: true });
     }
   } catch (error) {
@@ -87,16 +146,30 @@ export async function PUT(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const { type, id } = await req.json();
-    const fileContents = await fs.readFile(menuPath, 'utf8');
-    const currentData = JSON.parse(fileContents);
+    const client = await clientPromise;
+    const db = client.db(DB_NAME);
+    const collection = db.collection<MenuDocument>(COLLECTION_NAME);
 
     if (type === 'item') {
-      currentData.items = currentData.items.filter((item: any) => item.id !== id);
+      const result = await collection.updateOne(
+        { type: 'menu' },
+        { $pull: { items: { id: id } } } as any
+      );
+      
+      if (result.matchedCount === 0) {
+        return NextResponse.json({ error: 'Menu not found' }, { status: 404 });
+      }
     } else if (type === 'category') {
-      currentData.categories = currentData.categories.filter((cat: any) => cat.id !== id);
+      const result = await collection.updateOne(
+        { type: 'menu' },
+        { $pull: { categories: { id: id } } } as any
+      );
+      
+      if (result.matchedCount === 0) {
+        return NextResponse.json({ error: 'Menu not found' }, { status: 404 });
+      }
     }
 
-    await fs.writeFile(menuPath, JSON.stringify(currentData, null, 2));
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('DELETE Error:', error);
