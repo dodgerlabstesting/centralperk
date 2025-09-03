@@ -57,6 +57,8 @@ export default function VerifyPage() {
   }
 
   return (
+  // <div className="text-center mb-8">
+  //     <img src="/logo.png" alt="Central Perk logo with a steaming coffee cup, cheerful and welcoming tone" className="mx-auto mb-4" style={{ background: 'transparent' }} />
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-100 to-yellow-100">
       <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm flex flex-col gap-4">
         <h2 className="text-2xl font-bold text-orange-700 mb-2 text-center">Verify to Continue</h2>
@@ -117,5 +119,6 @@ export default function VerifyPage() {
         )}
       </div>
     </div>
+    // </div>
   );
 }
