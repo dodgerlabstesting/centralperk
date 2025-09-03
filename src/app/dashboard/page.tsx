@@ -16,7 +16,7 @@ interface Order {
   phno: string;
   items: OrderItem[];
   total: number;
-  status: 'pending' | 'ready' | 'delivered';
+  status: 'pending' | 'ready' | 'delivered' | 'payment_verification_pending';
   time: string;
   date?: string;
   _id?: any;
@@ -118,16 +118,36 @@ export default function DashboardPage() {
       case 'pending': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
       case 'delivered': return 'bg-green-100 text-green-800 border-green-200';
       case 'ready': return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
-  };
+      case 'payment_verification_pending': 
+        return 'bg-red-100 text-red-800 border-red-200 hover:bg-red-200 transition-colors animate-pulse';
+      default: 
+        return 'bg-gray-100 text-gray-800 border-gray-200 hover:bg-gray-200 transition-colors';
+  }
+};
 
   const getStatusIcon = (status: Order['status']) => {
     switch (status) {
       case 'pending': return '⏳';
       case 'ready': return '✅';
       case 'delivered': return '🎉';
+      case 'payment_verification_pending': return '💳';
+    default: return '📋';
     }
   };
+  const getStatusLabel = (status: Order['status']) => {
+  switch (status) {
+    case 'payment_verification_pending': 
+      return 'Verification Pending';
+    case 'pending': 
+      return 'Pending';
+    case 'ready': 
+      return 'Ready';
+    case 'delivered': 
+      return 'Delivered';
+    default: 
+      return (status as string).replace(/_/g, ' ').replace(/\b\w/g, c=> c.toUpperCase());
+  }
+};
 
   const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
   const todayOrders = orders.length;
@@ -277,7 +297,7 @@ export default function DashboardPage() {
                             Order #{order.id}
                           </h3>
                           <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(order.status)}`}>
-                            {getStatusIcon(order.status)} {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                            {getStatusIcon(order.status)} {getStatusLabel(order.status)}
                           </span>
                         </div>
                         
