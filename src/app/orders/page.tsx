@@ -22,6 +22,14 @@ interface Order {
   date: string;
 }
 
+const formatStatus = (status: string): string => {
+  if (status === 'payment_verification_pending') {
+    return 'Verification Pending';
+  }
+  // Capitalize first letter for other statuses
+  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
+};
+
 function parseDateTime(date: string, time: string) {
   try {
     // Handle case when date might be missing
@@ -173,11 +181,13 @@ export default function OrdersPage() {
                         <p className="text-base font-semibold text-gray-900">{order.customerName}</p>
                       </div>
                       <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                        order.status === 'completed' ? 'bg-green-100 text-green-700' :
-                        order.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                        order.status === 'delivered' ? 'bg-green-100 text-green-700' :
+                        order.status === 'ready' ? 'bg-yellow-100 text-yellow-700' :
+                        order.status === 'pending' ? 'bg-red-100 text-red-700' :
+                        order.status === 'payment_verification_pending' ? 'bg-blue-100 text-blue-700' :
                         'bg-orange-100 text-orange-700'
                       }`}>
-                        {order.status}
+                        {formatStatus(order.status)}
                       </span>
                     </div>
                     <div className="border-t border-orange-100 pt-2">
