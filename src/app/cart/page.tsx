@@ -144,9 +144,9 @@ export default function CartPage() {
                   {/* Item Details */}
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-gray-900 text-sm truncate">{item.name}</h3>
-                    <p className="text-sm font-medium text-gray-800">₹{item.price.toFixed(2)} each</p>
+                    <p className="text-sm font-medium text-gray-800">₹{Number(item.price).toFixed(2)} each</p>
                     <p className="text-sm font-bold text-orange-700">
-                      ₹{(item.price * item.quantity).toFixed(2)}
+                      ₹{(Number(item.price) * item.quantity).toFixed(2)}
                     </p>
                   </div>
 
