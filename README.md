@@ -25,7 +25,7 @@ For café staff:
 ### **Frontend** 
 - **React.js + Vite** (Fast development & optimized builds)  
 - **Tailwind CSS** (Responsive UI with modern design)  
-- **React Router** (Smooth navigation between pages)  
+- **React Router** (Smooth navigation between pages) 
 - **Framer Motion** (Animations for better UX)  
 
 ### **Backend** *(Planned for later)*  
