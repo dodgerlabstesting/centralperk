@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
-import { menuItems, menuCategories, MenuItem } from '@/data/menu';
+import { MenuItem, MenuCategory } from '@/data/menu';
 import { Search, SearchX, Coffee, Croissant, Sandwich, Cake, GlassWater, Plus, Minus, ShoppingCart, Frown, LogOut, Menu as MenuIcon } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Image from 'next/image';
@@ -17,6 +17,12 @@ export default function MenuPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [menuStatus, setMenuStatus] = useState<'open' | 'closed'>('open');
   const [isStatusLoading, setIsStatusLoading] = useState(true);
+  
+  // Add state for menu data
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [menuCategories, setMenuCategories] = useState<MenuCategory[]>([]);
+  const [isMenuLoading, setIsMenuLoading] = useState(true);
+  const [menuError, setMenuError] = useState<string | null>(null);
 
   // Check for verification (userName, userPhno, userEmail in localStorage)
   useEffect(() => {
@@ -30,6 +36,34 @@ export default function MenuPage() {
     }
   }, [router]);
 
+  // Fetch menu data from API
+  useEffect(() => {
+    const fetchMenuData = async () => {
+      try {
+        setIsMenuLoading(true);
+        const response = await fetch('/api/menu');
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch menu data');
+        }
+        
+        const data = await response.json();
+        setMenuItems(data.items || []);
+        setMenuCategories(data.categories || []);
+        setMenuError(null);
+      } catch (error) {
+        console.error('Error fetching menu data:', error);
+        setMenuError('Failed to load menu data');
+        setMenuItems([]);
+        setMenuCategories([]);
+      } finally {
+        setIsMenuLoading(false);
+      }
+    };
+
+    fetchMenuData();
+  }, []);
+
   const handleLogout = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('userName');
@@ -40,13 +74,20 @@ export default function MenuPage() {
     }
   };
 
-  const getCategoryIcon = (categoryId: string) => {
-    switch(categoryId) {
+  // Fixed: Update the getCategoryIcon function to use emojis
+  const getCategoryIcon = (category: MenuCategory) => {
+    // If category has emoji, use it; otherwise fallback to Lucide icon
+    if (category.emoji) {
+      return <span className="text-lg">{category.emoji}</span>;
+    }
+    
+    // Fallback to original icon logic
+    switch(category.id) {
       case 'coffee': return <Coffee className="w-4 h-4" />;
-      case 'pastries': return <Croissant className="w-4 h-4" />;
+      case 'shakes': return <GlassWater className="w-4 h-4" />;
+      case 'snacks': return <Croissant className="w-4 h-4" />;
       case 'sandwiches': return <Sandwich className="w-4 h-4" />;
       case 'desserts': return <Cake className="w-4 h-4" />;
-      case 'beverages': return <GlassWater className="w-4 h-4" />;
       default: return <Coffee className="w-4 h-4" />;
     }
   };
@@ -54,10 +95,10 @@ export default function MenuPage() {
   const getItemIcon = (categoryId: string) => {
     switch(categoryId) {
       case 'coffee': return <Coffee className="w-8 h-8" />;
-      case 'pastries': return <Croissant className="w-8 h-8" />;
+      case 'shakes': return <GlassWater className="w-8 h-8" />;
+      case 'snacks': return <Croissant className="w-8 h-8" />;
       case 'sandwiches': return <Sandwich className="w-8 h-8" />;
       case 'desserts': return <Cake className="w-8 h-8" />;
-      case 'beverages': return <GlassWater className="w-8 h-8" />;
       default: return <Coffee className="w-8 h-8" />;
     }
   };
@@ -90,6 +131,43 @@ export default function MenuPage() {
       });
   }, []);
 
+  // Show loading state
+  if (isMenuLoading) {
+    return (
+      <>
+        <Navbar />
+        <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-orange-500 mx-auto mb-4"></div>
+            <p className="text-orange-600 text-lg">Loading menu...</p>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Show error state
+  if (menuError) {
+    return (
+      <>
+        <Navbar />
+        <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 flex items-center justify-center">
+          <div className="text-center">
+            <Frown className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-xl font-bold text-gray-700 mb-2">Oops! Something went wrong</h3>
+            <p className="text-gray-500 text-sm mb-4">{menuError}</p>
+            <button 
+              onClick={() => window.location.reload()} 
+              className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <Navbar />
@@ -117,55 +195,41 @@ export default function MenuPage() {
           <div className="text-center mb-8">
             <img src="/logo.png" alt="" className="-my-32" />
             
-          {/* Search Bar */}
-          <div className="mb-6 relative">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-            <input
-              type="text"
-              placeholder="Search for coffee, pastries..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-12 pr-12 py-4 rounded-2xl border-0 focus:outline-none text-gray-700 bg-white shadow-lg focus:shadow-xl transition-all duration-300"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-orange-500 transition-colors"
-                onClick={() => setSearchTerm('')}
-                aria-label="Clear search"
-              >
-                <SearchX className="w-5 h-5" />
-              </button>
-            )}
+            {/* Search Bar */}
+            <div className="mb-6 relative mt-4">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <input
+                type="text"
+                placeholder="Search for coffee, pastries..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-12 pr-12 py-4 rounded-2xl border-0 focus:outline-none text-gray-700 bg-white shadow-lg focus:shadow-xl transition-all duration-300"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-orange-500 transition-colors"
+                  onClick={() => setSearchTerm('')}
+                  aria-label="Clear search"
+                >
+                  <SearchX className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+            
+            {/* Right-aligned image */}
+            <div className="flex-shrink-0 ml-4">
+              <img
+                src="/banner.png"
+                alt="Chandler and Joey"
+                className="w-100 h-49 md:w-32 md:h-32 object-cover ml-[-5] mb-[-10] rounded-3xl shadow-lg border-6 border-orange-200"
+                style={{ background: 'none' }}
+              />
+            </div>
           </div>
-            {/* Banner section with continuous background */}
-            {/* <div className="bg-gradient-to-r from-orange-100 via-yellow-50 to-amber-100 rounded-2xl px-6 py-4 shadow-md flex items-center justify-between mb-6"> */}
-              {/* Left-aligned text content */}
-              {/* <div className="flex-1 text-left">
-                <span className="text-lg md:text-xl font-semibold text-orange-700 flex items-center gap-2">
-                  Where coffee and friends are always on a break
-                </span>
-              </div> */}
-              
-              {/* Right-aligned image */}
-              <div className="flex-shrink-0 ml-4">
-                <img
-                  src="/banner.png"
-                  alt="Chandler and Joey"
-                  className="w-100 h-49 md:w-32 md:h-32 object-cover ml-[-5] mb-[-10] rounded-3xl shadow-lg border-6 border-orange-200"
-                  style={{ background: 'none' }}
-                />
-              </div>
-            {/* </div> */}
-{/* 
-            <h1 className="text-3xl font-bold text-orange-800 my-3">
-              Menu
-            </h1> */}
-          </div>
-
 
           {/* Category Filter - Horizontal Scroll */}
-          <div className="mb-8 overflow-x-auto scrollbar-hide">
+          <div className="mt-8 mb-8 overflow-x-auto scrollbar-hide">
             <div className="flex space-x-3 pb-2" style={{ minWidth: 'max-content' }}>
               <motion.button
                 whileTap={{ scale: 0.95 }}
@@ -179,6 +243,7 @@ export default function MenuPage() {
                 <ShoppingCart className="w-4 h-4" />
                 All
               </motion.button>
+              {/* Fixed: Pass the category object instead of category.id */}
               {menuCategories.map((category) => (
                 <motion.button
                   key={category.id}
@@ -190,7 +255,7 @@ export default function MenuPage() {
                       : 'bg-white text-orange-500 border-2 border-orange-200'
                   }`}
                 >
-                  {getCategoryIcon(category.id)}
+                  {getCategoryIcon(category)}
                   {category.name}
                 </motion.button>
               ))}
@@ -325,7 +390,7 @@ export default function MenuPage() {
           </motion.div>
 
           {/* No Results Message */}
-          {filteredItems.length === 0 && (
+          {filteredItems.length === 0 && !isMenuLoading && (
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}

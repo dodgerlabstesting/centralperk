@@ -49,34 +49,34 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
               <div className="flex-1 overflow-y-auto mb-4">
                 {state.items.length === 0 ? (
                   <div className="text-center py-8">
-                    <ShoppingBag className="w-12 h-12 text-gray-300 mx-auto mb-2" />
-                    <p className="text-gray-500">Your cart is empty</p>
+                    <ShoppingBag className="w-12 h-12 text-gray-400 mx-auto mb-2" />
+                    <p className="text-gray-600">Your cart is empty</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {state.items.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between bg-gray-50 p-3 rounded-xl">
+                      <div key={item.id} className="flex items-center justify-between bg-orange-50 p-3 rounded-xl">
                         <div className="flex-1">
-                          <h3 className="font-medium text-gray-800">{item.name}</h3>
-                          <p className="text-sm text-gray-500">₹{item.price} × {item.quantity}</p>
+                          <h3 className="font-semibold text-gray-900">{item.name}</h3>
+                          <p className="text-sm text-gray-600">₹{item.price} × {item.quantity}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                            className="p-1 hover:bg-gray-200 rounded"
+                            className="p-1 hover:bg-orange-100 rounded text-orange-700"
                           >
                             -
                           </button>
-                          <span className="w-8 text-center">{item.quantity}</span>
+                          <span className="w-8 text-center font-medium text-gray-900">{item.quantity}</span>
                           <button
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="p-1 hover:bg-gray-200 rounded"
+                            className="p-1 hover:bg-orange-100 rounded text-orange-700"
                           >
                             +
                           </button>
                           <button
                             onClick={() => removeItem(item.id)}
-                            className="p-1 text-red-500 hover:bg-red-50 rounded"
+                            className="p-1 text-red-600 hover:bg-red-50 rounded"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -88,14 +88,17 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
               </div>
 
               {state.items.length > 0 && (
-                <div className="border-t pt-4">
+                <div className="border-t border-gray-200 pt-4">
                   <div className="flex justify-between mb-4">
-                    <span className="font-semibold">Total:</span>
-                    <span className="font-bold">₹{state.total.toFixed(2)}</span>
+                    <span className="font-semibold text-gray-800">Total:</span>
+                    <span className="font-bold text-gray-900">₹{state.total.toFixed(2)}</span>
                   </div>
-                  <button className="w-full bg-orange-500 text-white py-3 rounded-xl font-semibold hover:bg-orange-600 transition-colors">
+                  <Link 
+                    href="/cart"
+                    className="block w-full text-center bg-orange-500 text-white py-3 rounded-xl font-semibold hover:bg-orange-600 transition-colors"
+                  >
                     Proceed to Checkout
-                  </button>
+                  </Link>
                 </div>
               )}
 

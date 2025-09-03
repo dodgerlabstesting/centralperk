@@ -17,6 +17,7 @@
     "nodemailer": "^6.9.9",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-easy-crop": "^5.5.0",
     "sharp": "^0.34.3"
   },
   "devDependencies": {

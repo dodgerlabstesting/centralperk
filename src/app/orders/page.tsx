@@ -165,30 +165,30 @@ export default function OrdersPage() {
 
               <div className="space-y-4">
                 {filteredOrders.map((order) => (
-                  <div key={order._id} className="bg-white rounded-xl p-4 shadow-md">
+                  <div key={order._id} className="bg-white rounded-xl p-4 shadow-md hover:shadow-lg transition-all">
                     <div className="flex justify-between items-start mb-2">
                       <div>
-                        <p className="text-sm text-gray-500">Order #{order.id}</p>
-                        <p className="text-sm text-gray-500">{order.date} at {order.time}</p>
-                        <p className="text-sm font-medium text-gray-700">{order.customerName}</p>
+                        <p className="text-sm font-medium text-gray-700">Order #{order.id}</p>
+                        <p className="text-sm font-medium text-gray-700">{order.date} at {order.time}</p>
+                        <p className="text-base font-semibold text-gray-900">{order.customerName}</p>
                       </div>
-                      <span className={`px-3 py-1 rounded-full text-sm ${
+                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                         order.status === 'completed' ? 'bg-green-100 text-green-700' :
                         order.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                        'bg-gray-100 text-gray-700'
+                        'bg-orange-100 text-orange-700'
                       }`}>
                         {order.status}
                       </span>
                     </div>
-                    <div className="border-t pt-2">
+                    <div className="border-t border-orange-100 pt-2">
                       <div className="space-y-1 mb-2">
                         {order.items.map((item, idx) => (
-                          <p key={idx} className="text-sm text-gray-600">
+                          <p key={idx} className="text-sm font-medium text-gray-700">
                             {item.quantity}x {item.name}
                           </p>
                         ))}
                       </div>
-                      <p className="font-bold text-gray-800">₹{order.total.toFixed(2)}</p>
+                      <p className="font-bold text-orange-600 text-lg">₹{order.total.toFixed(2)}</p>
                     </div>
                   </div>
                 ))}

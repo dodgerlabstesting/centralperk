@@ -1,8 +1,9 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { LogOut, ClipboardList, X, Coffee, AlertOctagon } from 'lucide-react';
+import { LogOut, ClipboardList, X, Coffee, AlertOctagon, Edit } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 interface SidebarItem {
   label: string;
@@ -78,24 +79,35 @@ export default function Sidebar({ isOpen, onClose, items = [], onLogout, isAdmin
 
               <div className="mt-16 flex flex-col gap-2">
                 {isAdmin && (
-                  <button
-                    onClick={toggleMenuStatus}
-                    disabled={isLoading}
-                    className={`w-full px-4 py-3 rounded-xl font-semibold transition-colors flex items-center gap-2 ${
-                      menuStatus === 'open'
-                        ? 'bg-red-50 hover:bg-red-100 text-red-600'
-                        : 'bg-green-50 hover:bg-green-100 text-green-600'
-                    }`}
-                  >
-                    {isLoading ? (
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-current" />
-                    ) : menuStatus === 'open' ? (
-                      <AlertOctagon className="w-5 h-5" />
-                    ) : (
-                      <Coffee className="w-5 h-5" />
-                    )}
-                    {menuStatus === 'open' ? 'Close Menu' : 'Open Menu'}
-                  </button>
+                  <>
+                    <Link
+                      href="/menu-editor"
+                      className="w-full bg-orange-50 hover:bg-orange-100 text-orange-600 px-4 py-3 rounded-xl font-semibold transition-colors flex items-center gap-2"
+                      onClick={onClose}
+                    >
+                      <Edit className="w-5 h-5" />
+                      Edit Menu
+                    </Link>
+
+                    <button
+                      onClick={toggleMenuStatus}
+                      disabled={isLoading}
+                      className={`w-full px-4 py-3 rounded-xl font-semibold transition-colors flex items-center gap-2 ${
+                        menuStatus === 'open'
+                          ? 'bg-red-50 hover:bg-red-100 text-red-600'
+                          : 'bg-green-50 hover:bg-green-100 text-green-600'
+                      }`}
+                    >
+                      {isLoading ? (
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-current" />
+                      ) : menuStatus === 'open' ? (
+                        <AlertOctagon className="w-5 h-5" />
+                      ) : (
+                        <Coffee className="w-5 h-5" />
+                      )}
+                      {menuStatus === 'open' ? 'Close Menu' : 'Open Menu'}
+                    </button>
+                  </>
                 )}
 
                 {items.map((item, index) => (

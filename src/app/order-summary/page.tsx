@@ -58,7 +58,6 @@ export default function OrderSummaryPage() {
         </div>
         <div className="mt-6 text-center text-gray-700 font-medium">
           Your order will be ready in a few minutes.<br />
-          You'll get a notification once it is ready.
         </div>
         <a
             href="/menu"
