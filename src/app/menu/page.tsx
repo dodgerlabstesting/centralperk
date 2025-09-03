@@ -296,7 +296,7 @@ export default function MenuPage() {
                     isDisabled ? 'opacity-50' : ''
                   }`}
                 >
-                  {/* Item Image/Icon */}
+                  {/* Item Image/Icon with Name Overlay */}
                   <div className="relative w-full aspect-square bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center">
                     <Image
                       src={item.image}
@@ -307,6 +307,12 @@ export default function MenuPage() {
                       priority={index < 4}
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                     />
+                    {/* Name overlay with gradient background */}
+                    <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/70 to-transparent">
+                      <h3 className="text-xl font-bold text-white leading-tight">
+                        {item.name}
+                      </h3>
+                    </div>
                     {!item.available && (
                       <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                         <span className="text-white text-xs font-bold">Out of Stock</span>
@@ -315,10 +321,11 @@ export default function MenuPage() {
                   </div>
 
                   <div className="p-3 flex-1">
+                    {/* Description */}
                     <div className="mb-2">
-                      <h3 className="text-sm font-bold text-gray-800 leading-tight mb-1">
-                        {item.name}
-                      </h3>
+                      <p className="text-xs text-gray-600 leading-tight mb-2">
+                        {item.description}
+                      </p>
                       <div className="flex items-center justify-between">
                         <span className="text-lg font-bold text-orange-600">
                           ₹{item.price}
