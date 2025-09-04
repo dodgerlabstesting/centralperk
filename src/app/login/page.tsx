@@ -26,9 +26,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-100 to-yellow-100">
-      <form onSubmit={handleLogin} className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm flex flex-col gap-4">
-        <h2 className="text-2xl font-bold text-orange-700 mb-2 text-center">Staff Login</h2>
+    // <div className="min-h-screen flex items-center justify-center bg-[url('/pink-joey_chandler.png')] bg-cover bg-center bg-fixed">
+    <div className="min-h-screen flex items-center justify-center bg-[url('/pink-joey.png')] md:bg-[url('/pink-joey-pc.png')] bg-cover bg-center bg-fixed">
+
+      <form onSubmit={handleLogin} className="bg-white/40 backdrop-blur-md rounded-2xl shadow-xl p-8 w-full max-w-md mx-9 flex flex-col gap-4">      
+        <h2 className="text-2xl font-bold text-orange-800 mb-2 text-center">Staff Login</h2>
         <input
           type="text"
           placeholder="Username or Email"

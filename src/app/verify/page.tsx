@@ -57,9 +57,9 @@ export default function VerifyPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-100 to-yellow-100">
-      <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm flex flex-col gap-4">
-        <h2 className="text-2xl font-bold text-orange-700 mb-2 text-center">Verify to Continue</h2>
+    <div className="min-h-screen flex items-center justify-center bg-[url('/pink-joey.png')] md:bg-[url('/pink-joey-pc.png')] bg-cover bg-center bg-fixed">
+      <div className="bg-white/40 rounded-2xl shadow-xl p-8 w-full max-w-sm mx-9 flex flex-col gap-2">
+        <h2 className="anton-regular text-2xl font-bold text-orange-800 mb-2 text-center">Verify to Continue</h2>
         {step === 'form' ? (
           <>
             <input
@@ -86,7 +86,7 @@ export default function VerifyPage() {
             />
             {error && <div className="text-red-500 text-sm text-center">{error}</div>}
             <button
-              className="bg-orange-600 text-white rounded-lg py-2 font-bold hover:bg-orange-700 transition"
+              className="bg-orange-800 text-white rounded-lg py-2 font-bold hover:bg-orange-700 transition"
               onClick={sendOtp}
               disabled={sending}
             >
@@ -108,7 +108,7 @@ export default function VerifyPage() {
             />
             {error && <div className="text-red-500 text-sm text-center">{error}</div>}
             <button
-              className="bg-orange-600 text-white rounded-lg py-2 font-bold hover:bg-orange-700 transition"
+              className="bg-orange-800 text-white rounded-lg py-2 font-bold hover:bg-orange-700 transition"
               onClick={verifyOtp}
             >
               Verify OTP
@@ -117,5 +117,6 @@ export default function VerifyPage() {
         )}
       </div>
     </div>
+    // </div>
   );
 }
