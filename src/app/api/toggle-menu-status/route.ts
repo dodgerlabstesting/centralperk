@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
+import { checkAuth } from '@/lib/auth-check';
 
 const uri = process.env.MONGODB_URI || '';
 const dbName = process.env.DB_NAME || '';
@@ -18,22 +19,30 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const authResult = await checkAuth('admin');
+  if (!authResult.success) {
+    return NextResponse.json({ error: authResult.error }, { status: 401 });
+  }
+
+  const client = new MongoClient(uri);
   try {
-    const client = new MongoClient(uri);
+    const { itemId, available } = await req.json();
     await client.connect();
     const db = client.db(dbName);
     
-    const currentStatus = await db.collection('Employees').findOne({ unique_purpose: "switch" });
-    const newStatus = currentStatus?.status === 'open' ? 'closed' : 'open';
-    
-    await db.collection('Employees').updateOne(
-      { unique_purpose: "switch" },
-      { $set: { status: newStatus } }
+    const result = await db.collection('Menu').updateOne(
+      { type: 'menu', 'items.id': itemId },
+      { $set: { 'items.$.available': available } }
     );
-    
+
+    if (result.matchedCount === 0) {
+      return NextResponse.json({ error: 'Item not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to update item status' }, { status: 500 });
+  } finally {
     await client.close();
-    return NextResponse.json({ success: true, status: newStatus });
-  } catch (err) {
-    return NextResponse.json({ success: false, message: 'Failed to toggle menu status' });
   }
 }

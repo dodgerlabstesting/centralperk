@@ -1,47 +1,35 @@
 import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
-import admin from '@/lib/firebaseAdmin';
+import { checkAuth } from '@/lib/auth-check';
 
 const uri = process.env.MONGODB_URI || '';
 const dbName = process.env.DB_NAME || '';
+
 export async function POST(req: Request) {
+  const authResult = await checkAuth('barista');
+  if (!authResult.success) {
+    return NextResponse.json({ error: authResult.error }, { status: 401 });
+  }
+
+  const client = new MongoClient(uri);
   try {
     const { id, status } = await req.json();
-    const client = new MongoClient(uri);
     await client.connect();
     const db = client.db(dbName);
+    
+    const result = await db.collection('Orders').updateOne(
+      { id },
+      { $set: { status } }
+    );
 
-    // Find the order to get the phone number
-    const order = await db.collection('Orders').findOne({ id });
-
-    await db.collection('Orders').updateOne({ id }, { $set: { status } });
-
-    // Send FCM push notification if status is 'ready'
-    if (status === 'ready' && order && order.fcmToken) {
-      try {
-        // Check if Firebase is properly initialized with credentials
-        if (admin && admin.apps.length && process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-          await admin.messaging().send({
-            token: order.fcmToken,
-            notification: {
-              title: 'Order Ready!',
-              body: 'Your order is ready! Please pick it up at Central Perk.',
-            },
-          });
-          console.log('FCM notification sent to', order.fcmToken);
-        } else {
-          console.log('Firebase not properly configured for messaging');
-        }
-      } catch (err) {
-        console.error('FCM notification error:', err);
-        // Don't fail the entire request if FCM fails
-        console.log('Continuing without FCM notification');
-      }
+    if (result.matchedCount === 0) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    await client.close();
     return NextResponse.json({ success: true });
-  } catch (err) {
-    return NextResponse.json({ success: false, message: 'Failed to update order status' });
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });
+  } finally {
+    await client.close();
   }
 }

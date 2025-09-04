@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import clientPromise from '@/lib/mongodb';
-import { ObjectId } from 'mongodb';
+import { ObjectId } from 'mongodb'; // Added ObjectId
+import { checkAuth } from '@/lib/auth-check';
+
 
 const DB_NAME = process.env.DB_NAME;
 const COLLECTION_NAME = 'Menu';
+
 
 interface MenuItem {
   id: string;
@@ -16,6 +19,7 @@ interface MenuItem {
   tags: string[];
 }
 
+
 interface MenuCategory {
   id: string;
   name: string;
@@ -23,12 +27,14 @@ interface MenuCategory {
   emoji: string;
 }
 
+
 interface MenuDocument {
   _id?: ObjectId;
   type: 'menu';
   items: MenuItem[];
   categories: MenuCategory[];
 }
+
 
 export async function GET() {
   try {
@@ -49,7 +55,13 @@ export async function GET() {
   }
 }
 
+
 export async function POST(req: Request) {
+  const authResult = await checkAuth('admin');
+  if (!authResult.success) {
+    return NextResponse.json({ error: authResult.error }, { status: 401 });
+  }
+
   try {
     const updates = await req.json();
     const client = await clientPromise;
@@ -61,13 +73,13 @@ export async function POST(req: Request) {
     if (!menuDoc) {
       const newMenuDoc: MenuDocument = { type: 'menu', items: [], categories: [] };
       await collection.insertOne(newMenuDoc);
-      // Don't assign newMenuDoc to menuDoc, just proceed with the operations
     }
+
 
     if (updates.type === 'item') {
       const newItem = {
         ...updates.data,
-        price: Number(updates.data.price) // Ensure price is number
+        price: Number(updates.data.price)
       } as MenuItem;
       
       await collection.updateOne(
@@ -88,6 +100,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, data: newCategory });
     }
 
+
     return NextResponse.json({ error: 'Invalid request type' }, { status: 400 });
   } catch (error) {
     console.error('POST Error:', error);
@@ -95,17 +108,24 @@ export async function POST(req: Request) {
   }
 }
 
+
 export async function PUT(req: Request) {
+  const authResult = await checkAuth('admin');
+  if (!authResult.success) {
+    return NextResponse.json({ error: authResult.error }, { status: 401 });
+  }
+
   try {
     const updates = await req.json();
     const client = await clientPromise;
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
 
+
     if (updates.type === 'item') {
       const updatedItem = {
         ...updates.data,
-        price: Number(updates.data.price) // Ensure price is number
+        price: Number(updates.data.price)
       } as MenuItem;
       
       const result = await collection.updateOne(
@@ -143,12 +163,20 @@ export async function PUT(req: Request) {
   }
 }
 
+
 export async function DELETE(req: Request) {
+  const authResult = await checkAuth('admin');
+  if (!authResult.success) {
+    return NextResponse.json({ error: authResult.error }, { status: 401 });
+  }
+
+
   try {
     const { type, id } = await req.json();
     const client = await clientPromise;
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
+
 
     if (type === 'item') {
       const result = await collection.updateOne(
@@ -169,6 +197,7 @@ export async function DELETE(req: Request) {
         return NextResponse.json({ error: 'Menu not found' }, { status: 404 });
       }
     }
+
 
     return NextResponse.json({ success: true });
   } catch (error) {

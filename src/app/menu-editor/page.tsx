@@ -14,13 +14,20 @@ import {
   ToggleRight,
   FolderPlus,
   Upload,
-  AlertTriangle
+  AlertTriangle,
+  ArrowLeft
 } from 'lucide-react';
 import Image from 'next/image';
 import { MenuItem, MenuCategory } from '@/data/menu';
 import ImageCropper from '@/components/ImageCropper';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
 export default function MenuEditorPage() {
+  // Authentication states
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  
+  // Existing states
   const [items, setItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
@@ -40,31 +47,84 @@ export default function MenuEditorPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
+  // Authentication check on mount
   useEffect(() => {
-    fetchMenu();
-  }, []);
+    async function checkAuthAndFetchData() {
+      try {
+        const authRes = await fetch('/api/check-auth');
+        const authData = await authRes.json();
+        
+        if (!authData.success) {
+          router.replace('/login?from=/menu-editor');
+          return;
+        }
+        
+        if (authData.role !== 'admin') {
+          // Redirect non-admin users to their appropriate dashboard
+          if (authData.role === 'barista') {
+            router.replace('/barista-dashboard');
+          } else {
+            router.replace('/dashboard');
+          }
+          return;
+        }
+        
+        // User is authenticated and is admin, proceed to fetch menu
+        setIsAuthorized(true);
+        await fetchMenu();
+      } catch (error) {
+        console.error('Authentication check failed:', error);
+        router.replace('/login?from=/menu-editor');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    checkAuthAndFetchData();
+  }, [router]);
 
   const fetchMenu = async () => {
-    const res = await fetch('/api/menu');
-    const data = await res.json();
-    setItems(data.items);
-    setCategories(data.categories);
+    try {
+      const res = await fetch('/api/menu');
+      if (!res.ok) {
+        throw new Error('Failed to fetch menu');
+      }
+      const data = await res.json();
+      setItems(data.items || []);
+      setCategories(data.categories || []);
+    } catch (error) {
+      console.error('Failed to fetch menu:', error);
+      // Could show an error toast here
+    }
   };
 
   const handleAvailabilityToggle = async (item: MenuItem) => {
     const updatedItem = { ...item, available: !item.available };
-    const res = await fetch('/api/menu', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'item',
-        data: updatedItem
-      }),
-    });
-    if (res.ok) {
-      setItems(prev => prev.map(i => 
-        i.id === item.id ? updatedItem : i
-      ));
+    try {
+      const res = await fetch('/api/menu', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'item',
+          data: updatedItem
+        }),
+      });
+      
+      if (res.ok) {
+        setItems(prev => prev.map(i => 
+          i.id === item.id ? updatedItem : i
+        ));
+      } else {
+        const errorData = await res.json();
+        if (res.status === 401) {
+          router.replace('/login?from=/menu-editor');
+        } else {
+          alert(errorData.error || 'Failed to update item availability');
+        }
+      }
+    } catch (error) {
+      console.error('Error toggling availability:', error);
+      alert('Network error. Please try again.');
     }
   };
 
@@ -83,21 +143,31 @@ export default function MenuEditorPage() {
   const confirmDeleteItem = async () => {
     if (!itemToDelete) return;
 
-    const res = await fetch('/api/menu', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'item',
-        id: itemToDelete.id
-      }),
-    });
+    try {
+      const res = await fetch('/api/menu', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'item',
+          id: itemToDelete.id
+        }),
+      });
 
-    if (res.ok) {
-      setItems(prev => prev.filter(item => item.id !== itemToDelete.id));
-      setShowDeleteConfirm(false);
-      setItemToDelete(null);
-    } else {
-      alert('Failed to delete item. Please try again.');
+      if (res.ok) {
+        setItems(prev => prev.filter(item => item.id !== itemToDelete.id));
+        setShowDeleteConfirm(false);
+        setItemToDelete(null);
+      } else {
+        const errorData = await res.json();
+        if (res.status === 401) {
+          router.replace('/login?from=/menu-editor');
+        } else {
+          alert(errorData.error || 'Failed to delete item. Please try again.');
+        }
+      }
+    } catch (error) {
+      console.error('Error deleting item:', error);
+      alert('Network error. Please try again.');
     }
   };
 
@@ -185,28 +255,38 @@ export default function MenuEditorPage() {
       tags: editForm.tags || []
     };
 
-    const res = await fetch('/api/menu', {
-      method: editForm.id ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'item',
-        data: itemData
-      }),
-    });
+    try {
+      const res = await fetch('/api/menu', {
+        method: editForm.id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'item',
+          data: itemData
+        }),
+      });
 
-    if (res.ok) {
-      if (editForm.id) {
-        setItems(prev => prev.map(item => 
-          item.id === itemData.id ? itemData : item
-        ));
+      if (res.ok) {
+        if (editForm.id) {
+          setItems(prev => prev.map(item => 
+            item.id === itemData.id ? itemData : item
+          ));
+        } else {
+          setItems(prev => [...prev, itemData]);
+        }
+        setEditingItem(null);
+        setCroppedImage('');
+        setEditForm({} as MenuItem);
       } else {
-        setItems(prev => [...prev, itemData]);
+        const errorData = await res.json();
+        if (res.status === 401) {
+          router.replace('/login?from=/menu-editor');
+        } else {
+          alert(errorData.error || 'Failed to save item. Please try again.');
+        }
       }
-      setEditingItem(null);
-      setCroppedImage('');
-      setEditForm({} as MenuItem);
-    } else {
-      alert('Failed to save item. Please try again.');
+    } catch (error) {
+      console.error('Error saving item:', error);
+      alert('Network error. Please try again.');
     }
   };
 
@@ -233,30 +313,64 @@ export default function MenuEditorPage() {
       emoji: newCategory.emoji.trim()
     };
 
-    const res = await fetch('/api/menu', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'category',
-        data: categoryData
-      }),
-    });
+    try {
+      const res = await fetch('/api/menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'category',
+          data: categoryData
+        }),
+      });
 
-    if (res.ok) {
-      setCategories(prev => [...prev, categoryData]);
-      setNewCategory({ id: '', name: '', emoji: '' });
-      setIsAddingCategory(false);
-    } else {
-      alert('Failed to add category. Please try again.');
+      if (res.ok) {
+        setCategories(prev => [...prev, categoryData]);
+        setNewCategory({ id: '', name: '', emoji: '' });
+        setIsAddingCategory(false);
+      } else {
+        const errorData = await res.json();
+        if (res.status === 401) {
+          router.replace('/login?from=/menu-editor');
+        } else {
+          alert(errorData.error || 'Failed to add category. Please try again.');
+        }
+      }
+    } catch (error) {
+      console.error('Error adding category:', error);
+      alert('Network error. Please try again.');
     }
   };
+
+  const handleLogout = async () => {
+    await fetch('/api/logout', { method: 'POST' });
+    router.replace('/login');
+  };
+
+  // Show loading spinner while checking authentication
+  if (isLoading) {
+    return <LoadingSpinner message="Checking permissions..." />;
+  }
+
+  // Don't render anything if not authorized (will be redirected)
+  if (!isAuthorized) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-orange-800">Menu Editor</h1>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => router.back()}
+              className="p-2 rounded-full bg-white shadow-md hover:shadow-lg transition"
+              aria-label="Go back"
+            >
+              <ArrowLeft className="w-5 h-5 text-orange-500" />
+            </button>
+            <h1 className="text-3xl font-bold text-orange-800">Menu Editor</h1>
+          </div>
           <div className="flex gap-4">
             <button
               onClick={() => setIsAddingCategory(true)}
@@ -275,6 +389,7 @@ export default function MenuEditorPage() {
           </div>
         </div>
 
+        {/* Rest of your existing JSX remains the same... */}
         {/* Menu Items Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map((item) => (
@@ -352,56 +467,56 @@ export default function MenuEditorPage() {
             </motion.div>
           ))}
         </div>
-      </div>
 
-      {/* Delete Item Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteConfirm && itemToDelete && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="bg-white rounded-2xl p-6 max-w-md w-full"
-            >
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-600" />
+        {/* All your existing modals remain the same... */}
+        {/* Delete Item Confirmation Modal */}
+        <AnimatePresence>
+          {showDeleteConfirm && itemToDelete && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="bg-white rounded-2xl p-6 max-w-md w-full"
+              >
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                    <AlertTriangle className="w-6 h-6 text-red-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900">Delete Item</h3>
+                    <p className="text-sm text-gray-600">This action cannot be undone</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold text-gray-900">Delete Item</h3>
-                  <p className="text-sm text-gray-600">This action cannot be undone</p>
+                
+                <div className="mb-6 p-4 bg-gray-50 rounded-xl">
+                  <p className="text-sm text-gray-700">
+                    Are you sure you want to delete <strong>"{itemToDelete.name}"</strong>?
+                  </p>
                 </div>
-              </div>
-              
-              <div className="mb-6 p-4 bg-gray-50 rounded-xl">
-                <p className="text-sm text-gray-700">
-                  Are you sure you want to delete <strong>"{itemToDelete.name}"</strong>?
-                </p>
-              </div>
 
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setShowDeleteConfirm(false);
-                    setItemToDelete(null);
-                  }}
-                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-xl hover:bg-gray-300 transition-colors font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteItem}
-                  className="flex-1 px-4 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600 transition-colors flex items-center justify-center gap-2 font-medium"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  Delete
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => {
+                      setShowDeleteConfirm(false);
+                      setItemToDelete(null);
+                    }}
+                    className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-xl hover:bg-gray-300 transition-colors font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={confirmDeleteItem}
+                    className="flex-1 px-4 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600 transition-colors flex items-center justify-center gap-2 font-medium"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Delete
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
 
       {/* Add Category Modal */}
       {isAddingCategory && (
@@ -679,6 +794,7 @@ export default function MenuEditorPage() {
           onCancel={handleCropCancel}
         />
       )}
+    </div>
     </div>
   );
 }

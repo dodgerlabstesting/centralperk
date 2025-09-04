@@ -1,13 +1,30 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 export default function LoginPage() {
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Check auth status on mount
+  useEffect(() => {
+    const checkAuth = async () => {
+      const res = await fetch('/api/check-auth');
+      const data = await res.json();
+      
+      if (data.success) {
+        // If already logged in, redirect to the intended page or default
+        const redirectTo = searchParams.get('from') || '/';
+        router.replace(redirectTo);
+      }
+    };
+    
+    checkAuth();
+  }, [router, searchParams]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();

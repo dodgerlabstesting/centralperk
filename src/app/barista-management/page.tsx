@@ -1,7 +1,8 @@
 'use client';
+
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { UserPlus, Trash2, ArrowLeft } from 'lucide-react';
+import { UserPlus, Trash2, ArrowLeft, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
@@ -14,7 +15,11 @@ interface Barista {
 }
 
 export default function BaristaManagementPage() {
+  // Authentication states
   const [isLoading, setIsLoading] = useState(true);
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  
+  // Existing states
   const [baristas, setBaristas] = useState<Barista[]>([]);
   const [addingBarista, setAddingBarista] = useState(false);
   const [newBarista, setNewBarista] = useState({ 
@@ -23,57 +28,197 @@ export default function BaristaManagementPage() {
     email: '', 
     phno: '' 
   });
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [baristaToDelete, setBaristaToDelete] = useState<string | null>(null);
   const router = useRouter();
 
+  // Authentication check and data fetching
   useEffect(() => {
-    async function fetchData() {
+    async function checkAuthAndFetchData() {
       try {
-        const res = await fetch('/api/baristas');
-        const data = await res.json();
-        setBaristas(data.users || []);
+        // Check authentication first
+        const authRes = await fetch('/api/check-auth');
+        const authData = await authRes.json();
+        
+        if (!authData.success) {
+          router.replace('/login?from=/barista-management');
+          return;
+        }
+        
+        // Check if user has admin role
+        if (authData.role !== 'admin') {
+          // Redirect non-admin users to their appropriate dashboard
+          if (authData.role === 'barista') {
+            router.replace('/barista-dashboard');
+          } else {
+            router.replace('/dashboard');
+          }
+          return;
+        }
+        
+        // User is authenticated and is admin, proceed to fetch baristas
+        setIsAuthorized(true);
+        await fetchBaristas();
       } catch (error) {
-        console.error('Failed to fetch baristas:', error);
-        router.push('/dashboard');
+        console.error('Authentication check failed:', error);
+        router.replace('/login?from=/barista-management');
       } finally {
         setIsLoading(false);
       }
     }
-    fetchData();
+
+    checkAuthAndFetchData();
   }, [router]);
 
-  const handleAddBarista = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const fetchBaristas = async () => {
     try {
-      const res = await fetch('/api/baristas', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newBarista),
-      });
-      
-      if (!res.ok) throw new Error('Failed to add barista');
-      
-      const data = await res.json();
-      if (data.success) {
-        setBaristas(prev => [
-          ...prev,
-          {
-            _id: data.userId,
-            username: newBarista.username,
-            email: newBarista.email,
-            phno: newBarista.phno,
-            role: 'barista'
-          }
-        ]);
-        setNewBarista({ username: '', password: '', email: '', phno: '' });
-        setAddingBarista(false);
+      const res = await fetch('/api/barista-management');
+      if (!res.ok) {
+        if (res.status === 401) {
+          router.replace('/login?from=/barista-management');
+          return;
+        }
+        throw new Error('Failed to fetch baristas');
       }
+      const data = await res.json();
+      setBaristas(data.baristas || []);
     } catch (error) {
-      console.error('Failed to add barista:', error);
+      console.error('Failed to fetch baristas:', error);
+      alert('Failed to fetch baristas. Please try again.');
     }
   };
 
+  const handleAddBarista = async (e: React.FormEvent) => {
+  e.preventDefault();
+  
+  // Enhanced client-side validation
+  const errors = [];
+  
+  if (!newBarista.username.trim()) errors.push('Username is required');
+  if (!newBarista.email.trim()) errors.push('Email is required');
+  if (!newBarista.password.trim()) errors.push('Password is required');
+  if (!newBarista.phno.trim()) errors.push('Phone number is required');
+  
+  if (newBarista.password.length < 6) errors.push('Password must be at least 6 characters');
+  
+  // Email validation
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (newBarista.email.trim() && !emailRegex.test(newBarista.email.trim())) {
+    errors.push('Please enter a valid email address');
+  }
+
+  if (errors.length > 0) {
+    alert('Please fix the following errors:\n' + errors.join('\n'));
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/barista-management', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: newBarista.username.trim(),
+        email: newBarista.email.trim(),
+        password: newBarista.password,
+        phno: newBarista.phno.trim()
+      }),
+    });
+    
+    const data = await res.json();
+    
+    if (!res.ok) {
+      if (res.status === 401) {
+        router.replace('/login?from=/barista-management');
+        return;
+      }
+      
+      // Display the specific error message from the API
+      const errorMessage = data.error || `Server error (${res.status}): Failed to add barista`;
+      alert(`Error: ${errorMessage}`);
+      return;
+    }
+    
+    // Success
+    setBaristas(prev => [
+      ...prev,
+      {
+        _id: data.userId,
+        username: newBarista.username.trim(),
+        email: newBarista.email.trim(),
+        phno: newBarista.phno.trim(),
+        role: 'barista'
+      }
+    ]);
+    setNewBarista({ username: '', password: '', email: '', phno: '' });
+    setAddingBarista(false);
+    alert('✅ Barista added successfully!');
+    
+  } catch (error: any) {
+    console.error('Network error:', error);
+    alert(`❌ Network Error: ${error.message || 'Unable to connect to server. Please check your connection and try again.'}`);
+  }
+}
+  const handleDeleteBarista = async () => {
+    if (!baristaToDelete) return;
+
+    try {
+      const res = await fetch('/api/barista-management', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ baristaId: baristaToDelete }),
+      });
+      
+      if (!res.ok) {
+        if (res.status === 401) {
+          router.replace('/login?from=/barista-management');
+          return;
+        }
+        
+        // Try to get error message, fallback to status text
+        let errorMessage;
+        try {
+          const data = await res.json();
+          errorMessage = data.error;
+        } catch {
+          errorMessage = res.statusText || `HTTP ${res.status} Error`;
+        }
+        
+        alert(`❌ Error: ${errorMessage || 'Failed to delete barista'}`);
+        return;
+      }
+      
+      // Success - don't try to parse JSON, just proceed
+      setBaristas(prev => prev.filter(b => b._id !== baristaToDelete));
+      alert('✅ Barista account has been deleted successfully!');
+      
+    } catch (error: any) {
+      console.error('Network error:', error);
+      alert(`❌ Network Error: ${error.message || 'Unable to connect to server. Please try again.'}`);
+    } finally {
+      setShowConfirmModal(false);
+      setBaristaToDelete(null);
+    }
+  };
+
+
+  const openDeleteModal = (baristaId: string) => {
+    setBaristaToDelete(baristaId);
+    setShowConfirmModal(true);
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/logout', { method: 'POST' });
+    router.replace('/login');
+  };
+
+  // Show loading spinner while checking authentication
   if (isLoading) {
-    return <LoadingSpinner message="Loading baristas..." />;
+    return <LoadingSpinner message="Checking permissions..." />;
+  }
+
+  // Don't render anything if not authorized (will be redirected)
+  if (!isAuthorized) {
+    return null;
   }
 
   return (
@@ -110,7 +255,7 @@ export default function BaristaManagementPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Username
+                  Username *
                 </label>
                 <input
                   type="text"
@@ -122,7 +267,7 @@ export default function BaristaManagementPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Email
+                  Email *
                 </label>
                 <input
                   type="email"
@@ -134,7 +279,7 @@ export default function BaristaManagementPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Phone Number
+                  Phone Number *
                 </label>
                 <input
                   type="text"
@@ -146,7 +291,7 @@ export default function BaristaManagementPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Password
+                  Password *
                 </label>
                 <input
                   type="password"
@@ -154,6 +299,7 @@ export default function BaristaManagementPage() {
                   onChange={(e) => setNewBarista({ ...newBarista, password: e.target.value })}
                   className="w-full p-3 rounded-2xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 transition"
                   required
+                  minLength={6}
                 />
               </div>
             </div>
@@ -195,7 +341,7 @@ export default function BaristaManagementPage() {
         >
           <div className="px-6 py-4 border-b border-gray-100">
             <h2 className="text-lg font-semibold text-gray-800">
-              Current Baristas
+              Current Baristas ({baristas.length})
             </h2>
           </div>
           <div className="p-6">
@@ -228,21 +374,7 @@ export default function BaristaManagementPage() {
                         </span>
                       </div>
                       <button
-                        onClick={async () => {
-                          if (confirm('Are you sure you want to delete this barista?')) {
-                            try {
-                              const res = await fetch(`/api/baristas/${barista._id}`, {
-                                method: 'DELETE',
-                              });
-                              
-                              if (!res.ok) throw new Error('Failed to delete barista');
-                              
-                              setBaristas(prev => prev.filter(b => b._id !== barista._id));
-                            } catch (error) {
-                              console.error('Failed to delete barista:', error);
-                            }
-                          }
-                        }}
+                        onClick={() => openDeleteModal(barista._id)}
                         className="p-2 text-gray-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -251,7 +383,7 @@ export default function BaristaManagementPage() {
                     <div className="space-y-2">
                       <div className="flex items-center text-sm text-gray-600">
                         <span className="font-medium mr-2">Email:</span>
-                        {barista.email}
+                        <span className="truncate">{barista.email}</span>
                       </div>
                       <div className="flex items-center text-sm text-gray-600">
                         <span className="font-medium mr-2">Phone:</span>
@@ -265,6 +397,35 @@ export default function BaristaManagementPage() {
           </div>
         </motion.div>
       </div>
+
+      {/* Confirmation Modal */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-[100]">
+          <div className="relative p-8 bg-white w-96 mx-auto rounded-xl shadow-lg">
+            <h3 className="text-lg font-bold text-gray-800 mb-4">Confirm Deletion</h3>
+            <p className="text-sm text-gray-600 mb-6">
+              Are you sure you want to delete this barista account? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-4">
+              <button
+                onClick={() => {
+                  setShowConfirmModal(false);
+                  setBaristaToDelete(null);
+                }}
+                className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteBarista}
+                className="px-4 py-2 text-white bg-red-600 rounded-lg font-semibold hover:bg-red-700 transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
