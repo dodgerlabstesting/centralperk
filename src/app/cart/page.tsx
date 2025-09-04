@@ -57,7 +57,6 @@ export default function CartPage() {
     });
     const data = await res.json();
 
-    console.log("ID", data.id);
     if (data.success) {
       // Save order summary to localStorage for the summary page
       if (typeof window !== 'undefined') {

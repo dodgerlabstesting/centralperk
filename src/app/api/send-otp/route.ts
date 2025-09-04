@@ -11,8 +11,6 @@ export async function POST(req: Request) {
     // Use environment variables for credentials
     const smtpUser = process.env.SMTP_USER;
     const smtpPass = process.env.SMTP_PASS;
-    console.log('SMTP User:', smtpUser);
-    console.log('SMTP Pass:', smtpPass);
 
     if (!smtpUser || !smtpPass) {
       return NextResponse.json({ success: false, message: 'SMTP credentials not set' }, { status: 500 });

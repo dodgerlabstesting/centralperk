@@ -13,7 +13,6 @@ export async function POST(req: Request) {
     // Debug: list databases
     const adminDb = client.db().admin();
     const dbs = await adminDb.listDatabases();
-    console.log("Available databases:", dbs.databases.map(db => db.name));
 
     // Try to find the correct database
     const dbName = 'Central-Perk-Cafe'; // Change this to your actual database name if needed
@@ -21,11 +20,9 @@ export async function POST(req: Request) {
 
     // Debug: list collections
     const collections = await db.listCollections().toArray();
-    console.log("Collections in DB:", dbName, collections.map(c => c.name));
 
     // Hash the password using SHA-256
     const hashedPassword = crypto.createHash('sha256').update(password).digest('hex');
-    console.log("Login attempt:", { usernameOrEmail, password, hashedPassword });
 
     // Log the query for debugging
     const query = {
@@ -34,10 +31,8 @@ export async function POST(req: Request) {
         { password: hashedPassword }
       ]
     };
-    console.log("MongoDB query:", JSON.stringify(query, null, 2));
 
     const user = await db.collection('Employees').findOne(query);
-    console.log("MongoDB user result:", user);
 
     if (!user) {
       console.log("No user found for credentials.");
@@ -50,7 +45,6 @@ export async function POST(req: Request) {
       JSON.stringify({ username: user.username, role: user.role }),
       { httpOnly: true, path: '/', maxAge: 60 * 60 * 24 } // 1 day
     );
-    console.log("Login successful for:", user.username, "role:", user.role);
     return response;
   } catch (err) {
     console.error("Login error:", err);

@@ -49,7 +49,6 @@ export async function GET() {
         role: 1
       })
       .toArray();
-    console.log('Found baristas:', users);
     return NextResponse.json({ users });
   } catch (err) {
     console.error('Error fetching baristas:', err);
