@@ -9,6 +9,7 @@ export default function VerifyPage() {
   const [phno, setPhno] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
+  const [sessionId, setSessionId] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const router = useRouter();
@@ -34,7 +35,10 @@ export default function VerifyPage() {
       body: JSON.stringify({ email }),
     });
     setSending(false);
-    if (res.ok) {
+    
+    const result = await res.json();
+    if (result.success && result.sessionId) {
+      setSessionId(result.sessionId);
       setStep('otp');
     } else {
       setError('Failed to send OTP. Please try again.');
@@ -54,7 +58,7 @@ export default function VerifyPage() {
     const res = await fetch('/api/verify-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ otp }),
+      body: JSON.stringify({ otp, sessionId }),
     });
 
     setSending(false);

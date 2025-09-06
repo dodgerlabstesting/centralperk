@@ -1,5 +1,30 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { randomBytes } from 'crypto';
+
+// Global storage declaration for persistence across requests
+declare global {
+  var otpStorage: Map<string, { otp: string; email: string; expires: number }> | undefined;
+  var otpCleanupInterval: NodeJS.Timeout | undefined;
+}
+
+// Use global storage to persist across requests in development
+if (!global.otpStorage) {
+  global.otpStorage = new Map();
+}
+const otpStorage = global.otpStorage;
+
+// Clean up expired OTPs every 5 minutes
+if (!global.otpCleanupInterval) {
+  global.otpCleanupInterval = setInterval(() => {
+    const now = Date.now();
+    for (const [sessionId, data] of otpStorage.entries()) {
+      if (data.expires < now) {
+        otpStorage.delete(sessionId);
+      }
+    }
+  }, 5 * 60 * 1000);
+}
 
 export async function POST(req: Request) {
   try {
@@ -37,24 +62,21 @@ export async function POST(req: Request) {
 
     await transporter.sendMail(mailOptions);
 
-    // Create response with secure cookies
-    const response = NextResponse.json({ success: true });
+    // Generate a secure session ID
+    const sessionId = randomBytes(32).toString('hex');
     
-    // Store OTP securely in cookies with expiration (5 minutes)
-    response.cookies.set('otp', otp, {
-      maxAge: 300, // 5 minutes
-      secure: process.env.NODE_ENV === 'production',
-      httpOnly: true,
-      sameSite: 'strict'
-    });
-    response.cookies.set('otpEmail', email, {
-      maxAge: 300, // 5 minutes
-      secure: process.env.NODE_ENV === 'production',
-      httpOnly: true,
-      sameSite: 'strict'
+    // Store OTP securely in server memory with expiration (5 minutes)
+    otpStorage.set(sessionId, {
+      otp: otp,
+      email: email,
+      expires: Date.now() + (5 * 60 * 1000) // 5 minutes from now
     });
 
-    return response;
+    // Return only the session ID to the client
+    return NextResponse.json({ 
+      success: true, 
+      sessionId: sessionId 
+    });
   } catch (err) {
     return NextResponse.json({ success: false, message: 'Failed to send OTP' }, { status: 500 });
   }

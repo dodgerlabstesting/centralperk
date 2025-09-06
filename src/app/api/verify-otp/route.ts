@@ -1,43 +1,57 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+
+// Import the same storage from send-otp (in production, use shared storage like Redis)
+declare global {
+  var otpStorage: Map<string, { otp: string; email: string; expires: number }> | undefined;
+  var otpCleanupInterval: NodeJS.Timeout | undefined;
+}
+
+// Use global storage to persist across requests in development
+if (!global.otpStorage) {
+  global.otpStorage = new Map();
+}
+const otpStorage = global.otpStorage;
 
 export async function POST(req: Request) {
   try {
-    const { otp } = await req.json();
-    if (!otp) {
-      return NextResponse.json({ success: false, message: 'Missing OTP' }, { status: 400 });
+    const { otp, sessionId } = await req.json();
+    if (!otp || !sessionId) {
+      return NextResponse.json({ success: false, message: 'Missing OTP or session ID' }, { status: 400 });
     }
 
-    const cookieStore = await cookies();
-    const storedOtp = cookieStore.get('otp')?.value;
-    const storedEmail = cookieStore.get('otpEmail')?.value;
+    const storedData = otpStorage.get(sessionId);
 
-    if (!storedOtp || !storedEmail) {
+    if (!storedData) {
       return NextResponse.json({ 
         success: false, 
-        message: 'OTP expired or not found. Please request a new OTP.' 
+        message: 'Session not found or expired. Please request a new OTP.' 
       }, { status: 400 });
     }
 
-    if (otp !== storedOtp) {
+    // Check if OTP has expired
+    if (Date.now() > storedData.expires) {
+      otpStorage.delete(sessionId);
+      return NextResponse.json({ 
+        success: false, 
+        message: 'OTP expired. Please request a new OTP.' 
+      }, { status: 400 });
+    }
+
+    if (otp !== storedData.otp) {
       return NextResponse.json({ 
         success: false, 
         message: 'Invalid OTP' 
       }, { status: 400 });
     }
 
-    // OTP is valid, clear the cookies and return success
-    const response = NextResponse.json({ 
+    // OTP is valid, clear the session and return success
+    otpStorage.delete(sessionId);
+    
+    return NextResponse.json({ 
       success: true, 
       message: 'OTP verified successfully',
-      email: storedEmail 
+      email: storedData.email 
     });
-    
-    // Clear the OTP cookies after successful verification
-    response.cookies.delete('otp');
-    response.cookies.delete('otpEmail');
-
-    return response;
   } catch (err) {
     return NextResponse.json({ 
       success: false, 
