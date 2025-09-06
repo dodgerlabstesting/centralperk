@@ -9,12 +9,11 @@ export default function VerifyPage() {
   const [phno, setPhno] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
-  const [sentOtp, setSentOtp] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const router = useRouter();
 
-  // Simulate sending OTP (replace with real API in production)
+  // Send OTP securely via API
   async function sendOtp() {
     if (
       !name.trim() ||
@@ -27,14 +26,12 @@ export default function VerifyPage() {
     }
     setError('');
     setSending(true);
-    const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    setSentOtp(generatedOtp);
 
-    // Send OTP to email via API
+    // Send only email to server - OTP will be generated server-side
     const res = await fetch('/api/send-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, otp: generatedOtp }),
+      body: JSON.stringify({ email }),
     });
     setSending(false);
     if (res.ok) {
@@ -44,15 +41,33 @@ export default function VerifyPage() {
     }
   }
 
-  function verifyOtp() {
-    if (otp === sentOtp) {
+  async function verifyOtp() {
+    if (!otp.trim()) {
+      setError('Please enter the OTP');
+      return;
+    }
+
+    setError('');
+    setSending(true);
+
+    // Verify OTP with server
+    const res = await fetch('/api/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ otp }),
+    });
+
+    setSending(false);
+    const result = await res.json();
+
+    if (result.success) {
       // Save user info to localStorage/session if needed
       localStorage.setItem('userName', name);
       localStorage.setItem('userPhno', phno);
       localStorage.setItem('userEmail', email);
       router.push('/menu');
     } else {
-      setError('Invalid OTP');
+      setError(result.message || 'Invalid OTP');
     }
   }
 

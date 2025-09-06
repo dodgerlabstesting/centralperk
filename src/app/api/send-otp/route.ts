@@ -3,10 +3,13 @@ import nodemailer from 'nodemailer';
 
 export async function POST(req: Request) {
   try {
-    const { email, otp } = await req.json();
-    if (!email || !otp) {
-      return NextResponse.json({ success: false, message: 'Missing email or otp' }, { status: 400 });
+    const { email } = await req.json();
+    if (!email) {
+      return NextResponse.json({ success: false, message: 'Missing email' }, { status: 400 });
     }
+
+    // Generate OTP on the server side
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     // Use environment variables for credentials
     const smtpUser = process.env.SMTP_USER;
@@ -34,7 +37,24 @@ export async function POST(req: Request) {
 
     await transporter.sendMail(mailOptions);
 
-    return NextResponse.json({ success: true });
+    // Create response with secure cookies
+    const response = NextResponse.json({ success: true });
+    
+    // Store OTP securely in cookies with expiration (5 minutes)
+    response.cookies.set('otp', otp, {
+      maxAge: 300, // 5 minutes
+      secure: process.env.NODE_ENV === 'production',
+      httpOnly: true,
+      sameSite: 'strict'
+    });
+    response.cookies.set('otpEmail', email, {
+      maxAge: 300, // 5 minutes
+      secure: process.env.NODE_ENV === 'production',
+      httpOnly: true,
+      sameSite: 'strict'
+    });
+
+    return response;
   } catch (err) {
     return NextResponse.json({ success: false, message: 'Failed to send OTP' }, { status: 500 });
   }
