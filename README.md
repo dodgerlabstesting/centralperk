@@ -14,7 +14,7 @@ The goal of **Central Perk** is to simplify the café ordering experience by all
 - Make **secure payments** seamlessly. 
 
 For café staff:  
-- Manage incoming orders from a **centralized dashboard**.  
+- Manage incoming orders from a **centralized dashboard**. 
 - Update order status and notify customers.  
 - Track analytics and performance metrics. 
 
