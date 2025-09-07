@@ -29,7 +29,7 @@ For café staff:
 - **Framer Motion** (Animations for better UX)  
 
 ### **Backend** *(Planned for later)*  
-- **Node.js + Express.js** (REST API)  
+- **Node.js + Express.js** (REST API) 
 - **MongoDB** (Database for orders, menu, and user details)  
 
 ### **Other Tools**  
