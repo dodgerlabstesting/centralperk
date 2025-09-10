@@ -26,22 +26,86 @@ export async function POST(req: Request) {
 
   const client = new MongoClient(uri);
   try {
-    const { itemId, available } = await req.json();
-    await client.connect();
-    const db = client.db(dbName);
+    // Check if request has body
+    const contentLength = req.headers.get('content-length');
+    console.log('Content-Length:', contentLength);
     
-    const result = await db.collection('Menu').updateOne(
-      { type: 'menu', 'items.id': itemId },
-      { $set: { 'items.$.available': available } }
-    );
-
-    if (result.matchedCount === 0) {
-      return NextResponse.json({ error: 'Item not found' }, { status: 404 });
+    let requestData = {};
+    
+    // Only try to parse JSON if there's actual content
+    if (contentLength && parseInt(contentLength) > 0) {
+      try {
+        requestData = await req.json();
+        console.log('Request body parsed successfully:', requestData);
+      } catch (parseError) {
+        console.error('Failed to parse request body:', parseError);
+        return NextResponse.json({ error: 'Invalid JSON in request body' }, { status: 400 });
+      }
     }
 
-    return NextResponse.json({ success: true });
+    const { itemId, available } = requestData as { itemId?: string; available?: boolean };
+
+    await client.connect();
+    const db = client.db(dbName);
+
+    // If itemId is provided, toggle individual menu item
+    if (itemId) {
+      console.log('Toggling individual item:', { itemId, available });
+
+      if (typeof available !== 'boolean') {
+        return NextResponse.json({ error: 'Invalid available status' }, { status: 400 });
+      }
+
+      const result = await db.collection('Menu').updateOne(
+        { type: 'menu', 'items.id': itemId },
+        { $set: { 'items.$.available': available } }
+      );
+
+      console.log('Item update result:', { matchedCount: result.matchedCount, modifiedCount: result.modifiedCount });
+
+      if (result.matchedCount === 0) {
+        return NextResponse.json({ error: 'Item not found' }, { status: 404 });
+      }
+
+      return NextResponse.json({ success: true, message: 'Item status updated successfully' });
+    } 
+    // Otherwise, toggle overall menu status
+    else {
+      console.log('Toggling overall menu status');
+      
+      // Get current status
+      const currentDoc = await db.collection('Employees').findOne({ unique_purpose: "switch" });
+      console.log('Current document found:', currentDoc);
+      
+      const currentStatus = currentDoc?.status || 'closed';
+      const newStatus = currentStatus === 'open' ? 'closed' : 'open';
+      
+      console.log('Status change:', { currentStatus, newStatus });
+      
+      // Update status
+      const result = await db.collection('Employees').updateOne(
+        { unique_purpose: "switch" },
+        { $set: { status: newStatus } },
+        { upsert: true }
+      );
+
+      console.log('Menu status update result:', { 
+        newStatus, 
+        matchedCount: result.matchedCount, 
+        modifiedCount: result.modifiedCount,
+        upsertedId: result.upsertedId 
+      });
+
+      // Verify the update worked
+      const updatedDoc = await db.collection('Employees').findOne({ unique_purpose: "switch" });
+      console.log('Updated document:', updatedDoc);
+
+      return NextResponse.json({ success: true, status: newStatus });
+    }
+
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to update item status' }, { status: 500 });
+    console.error('Toggle menu status error:', error);
+    return NextResponse.json({ error: 'Failed to update menu status' }, { status: 500 });
   } finally {
     await client.close();
   }
