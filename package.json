@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "firebase-admin": "^11.11.0",
     "framer-motion": "^10.16.4",
     "lucide-react": "^0.284.0",
     "mongodb": "^6.1.0",
