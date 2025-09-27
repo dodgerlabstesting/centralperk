@@ -48,11 +48,27 @@ export async function POST(req: Request) {
     order.customerName = customerName;
     order.phno = phno;
     order.email = email;
+    // Generate a unique id (could use nanoid or similar in real apps)
+    const orderId = order.id || Math.floor(1000 + Math.random() * 9000);
+    
+    // Create sanitized order object
+    const sanitizedOrder = {
+      id: orderId,
+      status: 'payment_verification_pending',
+      time: kolkataTime,
+      date: kolkataDate,
+      customerName,
+      phno,
+      email,
+      items: order.items, // Validate items structure
+      total: order.total,
+      createdAt: new Date()
+    };
 
     const client = new MongoClient(uri);
     await client.connect();
     const db = client.db(dbName);
-    const result = await db.collection('Orders').insertOne(order);
+    const result = await db.collection('Orders').insertOne(sanitizedOrder);
     await client.close();
     console.log("place order", result);
     

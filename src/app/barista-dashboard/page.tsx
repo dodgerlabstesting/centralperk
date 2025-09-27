@@ -450,14 +450,19 @@ export default function BaristaDashboardPage() {
                               </div>
                               <div className="text-right text-gray-900">
                                 <span className="font-medium">₹{menuItem?.price} × {item.quantity} = </span>
-                                <span className="font-bold">₹{itemTotal}</span>
+                                <span className="font-bold">₹{itemTotal.toFixed(2)}</span>
                               </div>
                             </div>
                           );
                         })}
                         <div className="border-t-2 border-orange-200 mt-4 pt-4 flex justify-between items-center">
                           <span className="font-bold text-orange-900">Total Amount</span>
-                          <span className="text-xl font-bold text-orange-600">₹{order.total.toFixed(2)}</span>
+                          <span className="text-xl font-bold text-orange-600">
+                            ₹{order.items.reduce((total, item) => {
+                              const menuItem = menuItems.find(m => m.name === item.name);
+                              return total + (menuItem?.price || 0) * item.quantity;
+                            }, 0).toFixed(2)}
+                          </span>
                         </div>
                       </div>
                     </div>
