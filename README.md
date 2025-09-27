@@ -11,7 +11,8 @@ The goal of **Central Perk** is to simplify the café ordering experience by all
 - **Scan a QR code** at their table.
 - **Browse the menu**, customize orders, and place them online. 
 - Track order status in real-time.  
-- Make **secure payments** seamlessly. 
+- Make **secure payments** seamlessly.
+- otp verification
 
 For café staff:  
 - Manage incoming orders from a **centralized dashboard**. 
