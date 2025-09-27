@@ -1,23 +1,32 @@
 import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
+import { checkAuth } from '@/lib/auth-check';
 
 export async function POST(req: Request) {
   try {
-    // Get MongoDB credentials from internal API route
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-    const credsRes = await fetch(`${baseUrl}/api/get-mongo-creds`);
-    const creds = await credsRes.json();
-    const uri = creds.uri;
-    const dbName = creds.dbName;
+    // Check authentication directly in this route
+    // const authResult = await checkAuth('admin');
+    // if (!authResult.success) {
+    //   return NextResponse.json({ error: authResult.error }, { status: 401 });
+    // }
+
+    // Get MongoDB credentials directly from environment variables
+    const uri = process.env.MONGODB_URI;
+    const dbName = process.env.DB_NAME;
+
+    // Validate that we have the required credentials
+    if (!uri || !dbName) {
+      console.error('Missing MongoDB credentials in environment variables');
+      return NextResponse.json({ success: false, message: 'Database configuration error' });
+    }
 
     const order = await req.json();
 
-    // Ensure customerName, phno, and email are present
+    // ... rest of your existing code remains the same
     const customerName = order.customerName || '';
     const phno = order.phno || '';
     const email = order.email || '';
 
-    // Generate timestamp and date in Kolkata timezone
     const kolkataDateObj = new Date(
       new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
     );
@@ -27,13 +36,11 @@ export async function POST(req: Request) {
       hour12: true,
     });
 
-    // Format date as YYYY-MM-DD
     const year = kolkataDateObj.getFullYear();
     const month = String(kolkataDateObj.getMonth() + 1).padStart(2, '0');
     const day = String(kolkataDateObj.getDate()).padStart(2, '0');
     const kolkataDate = `${year}-${month}-${day}`;
 
-    // Generate a unique id (could use nanoid or similar in real apps)
     order.id = order.id || Math.floor(1000 + Math.random() * 9000);
     order.status = 'payment_verification_pending';
     order.time = kolkataTime;
@@ -47,10 +54,11 @@ export async function POST(req: Request) {
     const db = client.db(dbName);
     const result = await db.collection('Orders').insertOne(order);
     await client.close();
-
-    // Return the generated order.id for Bill ID
+    console.log("place order", result);
+    
     return NextResponse.json({ success: true, insertedId: result.insertedId, id: order.id });
   } catch (err) {
+    console.error('Error placing order:', err);
     return NextResponse.json({ success: false, message: 'Failed to place order' });
   }
 }
