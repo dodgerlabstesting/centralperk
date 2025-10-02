@@ -1,45 +1,192 @@
-import { NextResponse } from 'next/server';
-import { MongoClient } from 'mongodb';
-import crypto from 'crypto';
+import { NextRequest, NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
+import { createAuthToken, createSecureCookie } from '@/lib/auth-check';
+import { 
+  sanitizeInput, 
+  isValidEmail, 
+  isValidUsername,
+  createRateLimiter, 
+  createRateLimitResponse,
+  addSecurityHeaders,
+  logSecurityEvent,
+  detectInjectionPatterns,
+  isSuspiciousRequest,
+  validatePayloadSize
+} from '@/lib/security';
+import clientPromise, { SafeQuery, safeFindOne } from '@/lib/mongodb';
 
-const uri = process.env.MONGODB_URI;
-const dbName = process.env.DB_NAME;
+const loginRateLimit = createRateLimiter(5, 15 * 60 * 1000); // 5 attempts per 15 minutes
+const globalRateLimit = createRateLimiter(20, 60 * 1000); // 20 requests per minute
 
-export async function POST(req: Request) {
-  const { usernameOrEmail, password } = await req.json();
-  const client = new MongoClient(uri!);
-
+export async function POST(req: NextRequest) {
   try {
-    await client.connect();
-    const db = client.db(dbName);
-    const hashedPassword = crypto.createHash('sha256').update(password).digest('hex');
+    // Check payload size
+    if (!validatePayloadSize(req, 1024)) { // 1KB limit
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Request payload too large' },
+        { status: 413 }
+      ));
+    }
 
-    const query = {
-      $and: [
-        { $or: [{ username: usernameOrEmail }, { email: usernameOrEmail }] },
-        { password: hashedPassword }
-      ]
-    };
+    // Global rate limiting
+    const globalCheck = globalRateLimit(req);
+    if (!globalCheck.allowed) {
+      logSecurityEvent('RATE_LIMIT_EXCEEDED', req, { type: 'global' });
+      return createRateLimitResponse(globalCheck.resetTime || Date.now() + 900000);
+    }
 
-    const user = await db.collection('Employees').findOne(query); // Change this line
+    // Check for suspicious requests
+    if (isSuspiciousRequest(req)) {
+      logSecurityEvent('SUSPICIOUS_REQUEST', req);
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Request blocked' },
+        { status: 403 }
+      ));
+    }
 
-    if (!user) {
-      console.log("No user found for credentials.");
-      return NextResponse.json({ success: false, message: 'Invalid username/email or password' });
+    const body = await req.json();
+    const sanitizedBody = sanitizeInput(body);
+    const { usernameOrEmail, password } = sanitizedBody;
+
+    // Input validation
+    if (!usernameOrEmail || !password) {
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Username/email and password are required' },
+        { status: 400 }
+      ));
+    }
+
+    if (typeof usernameOrEmail !== 'string' || typeof password !== 'string') {
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid input format' },
+        { status: 400 }
+      ));
+    }
+
+    // Check for injection patterns
+    if (detectInjectionPatterns(usernameOrEmail) || detectInjectionPatterns(password)) {
+      logSecurityEvent('INJECTION_ATTEMPT', req, { field: 'login_credentials' });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid characters detected' },
+        { status: 400 }
+      ));
+    }
+
+    // Login-specific rate limiting
+    const loginCheck = loginRateLimit(req);
+    if (!loginCheck.allowed) {
+      logSecurityEvent('LOGIN_RATE_LIMIT_EXCEEDED', req, { usernameOrEmail });
+      return createRateLimitResponse(loginCheck.resetTime || Date.now() + 900000);
+    }
+
+    // Validate username/email format
+    const isEmail = usernameOrEmail.includes('@');
+    if (isEmail && !isValidEmail(usernameOrEmail)) {
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid email format' },
+        { status: 400 }
+      ));
     }
     
-    // Set a simple cookie
-    const response = NextResponse.json({ success: true });
-    response.cookies.set(
-      'auth',
-      JSON.stringify({ username: user.username, role: user.role }),
-      { httpOnly: true, path: '/', maxAge: 60 * 60 * 24 }
-    );
+    if (!isEmail && !isValidUsername(usernameOrEmail)) {
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid username format' },
+        { status: 400 }
+      ));
+    }
+
+    // Password length validation
+    if (password.length < 6 || password.length > 128) {
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid password length' },
+        { status: 400 }
+      ));
+    }
+
+    const client = await clientPromise;
+    const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
+
+    // Create safe query
+    const query = SafeQuery.create()
+      .or([
+        SafeQuery.create().equals('username', usernameOrEmail.toLowerCase()),
+        SafeQuery.create().equals('email', usernameOrEmail.toLowerCase())
+      ])
+      .build();
+
+    const result = await safeFindOne(db.collection('Employees'), query, {
+      projection: { username: 1, email: 1, password: 1, role: 1, _id: 1, isActive: 1 }
+    });
+
+    // Check if query was successful and user exists
+    if (!result.success || !result.data) {
+      logSecurityEvent('FAILED_LOGIN_ATTEMPT', req, { 
+        usernameOrEmail, 
+        reason: result.error || 'user_not_found' 
+      });
+      // Use same response time to prevent user enumeration
+      await new Promise(resolve => setTimeout(resolve, 100));
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid username/email or password' },
+        { status: 401 }
+      ));
+    }
+
+    const user = result.data;
+
+    // Check if user is active
+    if (user.isActive === false) {
+      logSecurityEvent('INACTIVE_USER_LOGIN_ATTEMPT', req, { usernameOrEmail });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Account is deactivated' },
+        { status: 401 }
+      ));
+    }
+
+    // Verify password using bcrypt
+    const isValidPassword = await bcrypt.compare(password, user.password);
+    
+    if (!isValidPassword) {
+      logSecurityEvent('FAILED_LOGIN_ATTEMPT', req, { usernameOrEmail, reason: 'invalid_password' });
+      // Use same response time to prevent timing attacks
+      await new Promise(resolve => setTimeout(resolve, 100));
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid username/email or password' },
+        { status: 401 }
+      ));
+    }
+
+    // Create JWT token
+    const token = createAuthToken(user._id.toString(), user.role, user.username, '24h');
+    
+    // Log successful login
+    logSecurityEvent('SUCCESSFUL_LOGIN', req, { 
+      username: user.username, 
+      role: user.role,
+      userId: user._id.toString()
+    });
+
+    // Set secure cookie
+    const response = addSecurityHeaders(NextResponse.json({ 
+      success: true,
+      user: {
+        username: user.username,
+        role: user.role
+      }
+    }));
+    
+    const secureCookie = createSecureCookie(token);
+    response.headers.set('Set-Cookie', secureCookie);
+    
     return response;
-  } catch (err) {
-    console.error("Login error:", err);
-    return NextResponse.json({ success: false, message: 'Server error' });
-  } finally {
-    await client.close();
+
+  } catch (error) {
+    console.error('Login error:', error);
+    logSecurityEvent('LOGIN_ERROR', req, { error: error instanceof Error ? error.message : 'Unknown error' });
+    
+    return addSecurityHeaders(NextResponse.json(
+      { success: false, message: 'Server error' },
+      { status: 500 }
+    ));
   }
 }

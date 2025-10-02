@@ -1,80 +1,207 @@
-import { NextResponse } from 'next/server';
-import { MongoClient } from 'mongodb';
+import { NextRequest, NextResponse } from 'next/server';
+import clientPromise, { safeInsertOne } from '@/lib/mongodb';
 import { checkAuth } from '@/lib/auth-check';
+import {
+  sanitizeInput,
+  isValidEmail,
+  isValidPhone,
+  createRateLimiter,
+  createRateLimitResponse,
+  addSecurityHeaders,
+  logSecurityEvent,
+  detectInjectionPatterns,
+  validatePayloadSize,
+  generateSecureId,
+} from '@/lib/security';
 
-export async function POST(req: Request) {
+// Rate limit: 10 orders per 15 minutes per IP
+const orderRateLimit = createRateLimiter(10, 15 * 60 * 1000);
+
+export async function POST(req: NextRequest) {
   try {
-    // Check authentication directly in this route
-    // const authResult = await checkAuth('admin');
-    // if (!authResult.success) {
-    //   return NextResponse.json({ error: authResult.error }, { status: 401 });
-    // }
-
-    // Get MongoDB credentials directly from environment variables
-    const uri = process.env.MONGODB_URI;
-    const dbName = process.env.DB_NAME;
-
-    // Validate that we have the required credentials
-    if (!uri || !dbName) {
-      console.error('Missing MongoDB credentials in environment variables');
-      return NextResponse.json({ success: false, message: 'Database configuration error' });
+    // Payload size guard (50 KB)
+    if (!validatePayloadSize(req, 50 * 1024)) {
+      logSecurityEvent('ORDER_PAYLOAD_TOO_LARGE', req);
+      return addSecurityHeaders(
+        NextResponse.json(
+          { success: false, message: 'Request payload too large' },
+          { status: 413 }
+        )
+      );
     }
 
-    const order = await req.json();
+    // Rate limiting
+    const rateCheck = orderRateLimit(req);
+    if (!rateCheck.allowed) {
+      logSecurityEvent('ORDER_RATE_LIMIT_EXCEEDED', req);
+      return createRateLimitResponse(rateCheck.resetTime || Date.now() + 900000);
+    }
 
-    // ... rest of your existing code remains the same
-    const customerName = order.customerName || '';
-    const phno = order.phno || '';
-    const email = order.email || '';
+    // Parse & sanitize
+    const body = await req.json();
+    const sanitizedBody = sanitizeInput(body);
 
-    const kolkataDateObj = new Date(
-      new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
-    );
-    const kolkataTime = kolkataDateObj.toLocaleString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
+    const { customerName, email, phno, items, totalAmount } = sanitizedBody;
 
-    const year = kolkataDateObj.getFullYear();
-    const month = String(kolkataDateObj.getMonth() + 1).padStart(2, '0');
-    const day = String(kolkataDateObj.getDate()).padStart(2, '0');
+    // Validation
+    const errors: string[] = [];
+
+    // Name
+    if (!customerName || typeof customerName !== 'string' || customerName.trim().length < 2) {
+      errors.push('Customer name must be at least 2 characters long');
+    } else if (customerName.length > 100) {
+      errors.push('Customer name too long');
+    } else if (detectInjectionPatterns(customerName)) {
+      logSecurityEvent('INJECTION_ATTEMPT_ORDER_NAME', req, { customerName });
+      errors.push('Invalid characters in customer name');
+    }
+
+    // Email
+    if (!email || typeof email !== 'string' || !isValidEmail(email)) {
+      errors.push('Please enter a valid email address');
+    } else if (email.length > 254) {
+      errors.push('Email address is too long');
+    } else if (detectInjectionPatterns(email)) {
+      logSecurityEvent('INJECTION_ATTEMPT_ORDER_EMAIL', req, { email });
+      errors.push('Invalid characters in email');
+    }
+
+    // Phone
+    if (!phno || typeof phno !== 'string' || !isValidPhone(phno)) {
+      errors.push('Please enter a valid phone number');
+    } else if (detectInjectionPatterns(phno)) {
+      logSecurityEvent('INJECTION_ATTEMPT_ORDER_PHONE', req, { phno });
+      errors.push('Invalid characters in phone number');
+    }
+
+    // Items
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      errors.push('Order must contain at least one item');
+    } else if (items.length > 50) {
+      errors.push('Too many items in order (max 50)');
+    }
+
+    // Total
+    if (!totalAmount || typeof totalAmount !== 'number' || totalAmount <= 0 || totalAmount > 100000) {
+      errors.push('Total amount must be between ₹1 and ₹1,00,000');
+    }
+
+    if (errors.length > 0) {
+      logSecurityEvent('ORDER_VALIDATION_FAILED', req, { errors });
+      return addSecurityHeaders(
+        NextResponse.json({ success: false, message: 'Validation failed', errors }, { status: 400 })
+      );
+    }
+
+    // Generate secure ID
+    const orderId = generateSecureId('ORD');
+
+    // Kolkata time/date
+    const now = new Date();
+    const kolkataTime = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' });
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
     const kolkataDate = `${year}-${month}-${day}`;
 
-    order.id = order.id || Math.floor(1000 + Math.random() * 9000);
-    order.status = 'payment_verification_pending';
-    order.time = kolkataTime;
-    order.date = kolkataDate;
-    order.customerName = customerName;
-    order.phno = phno;
-    order.email = email;
-    // Generate a unique id (could use nanoid or similar in real apps)
-    const orderId = order.id || Math.floor(1000 + Math.random() * 9000);
-    
-    // Create sanitized order object
-    const sanitizedOrder = {
+    // Calculate server-side total to prevent manipulation
+    let calculatedTotal = 0;
+    const validatedItems = items.map((item: any, i: number) => {
+      if (!item || typeof item !== 'object') {
+        throw new Error(`Item ${i + 1} is invalid`);
+      }
+      const name = String(item.name || '').trim();
+      const price = parseFloat(item.price) || 0;
+      const quantity = parseInt(item.quantity) || 0;
+
+      if (!name || detectInjectionPatterns(name)) {
+        throw new Error(`Invalid name for item ${i + 1}`);
+      }
+      if (price <= 0 || price > 10000) {
+        throw new Error(`Invalid price for item ${i + 1}`);
+      }
+      if (quantity <= 0 || quantity > 100) {
+        throw new Error(`Invalid quantity for item ${i + 1}`);
+      }
+
+      calculatedTotal += price * quantity;
+
+      return {
+        name,
+        price: Math.round(price * 100) / 100,
+        quantity,
+        category: item.category ? String(item.category).trim() : undefined,
+        total: price * quantity,
+      };
+    });
+
+    // Ensure total matches (within tolerance)
+    if (Math.abs(calculatedTotal - totalAmount) > 1) {
+      logSecurityEvent('PRICE_MANIPULATION_ATTEMPT', req, {
+        submittedTotal: totalAmount,
+        calculatedTotal,
+      });
+      return addSecurityHeaders(
+        NextResponse.json(
+          { success: false, message: 'Order total mismatch' },
+          { status: 400 }
+        )
+      );
+    }
+
+    // Final sanitized order
+    const orderDocument = {
       id: orderId,
       status: 'payment_verification_pending',
       time: kolkataTime,
       date: kolkataDate,
-      customerName,
-      phno,
-      email,
-      items: order.items, // Validate items structure
-      total: order.total,
-      createdAt: new Date()
+      customerName: customerName.trim(),
+      phno: phno.trim(),
+      email: email.trim().toLowerCase(),
+      items: validatedItems,
+      total: calculatedTotal,
+      createdAt: new Date(),
+      ipAddress: req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown',
+      userAgent: req.headers.get('user-agent') || 'unknown',
     };
 
-    const client = new MongoClient(uri);
-    await client.connect();
-    const db = client.db(dbName);
-    const result = await db.collection('Orders').insertOne(sanitizedOrder);
-    await client.close();
-    console.log("place order", result);
-    
-    return NextResponse.json({ success: true, insertedId: result.insertedId, id: order.id });
-  } catch (err) {
-    console.error('Error placing order:', err);
-    return NextResponse.json({ success: false, message: 'Failed to place order' });
+    // Insert into DB
+    const client = await clientPromise;
+    const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
+    const ordersCollection = db.collection('Orders');
+    const result = await safeInsertOne(ordersCollection, orderDocument);
+
+    if (!result.success) {
+      throw new Error(result.error || 'Failed to insert order');
+    }
+
+    logSecurityEvent('ORDER_PLACED_SUCCESS', req, {
+      orderId,
+      customerEmail: email,
+      totalAmount: calculatedTotal,
+      itemCount: items.length,
+    });
+
+    return addSecurityHeaders(
+      NextResponse.json({
+        success: true,
+        message: 'Order placed successfully',
+        orderId,
+        insertedId: result.insertedId,
+        status: 'payment_verification_pending',
+        estimatedTime: '20-30 minutes',
+      })
+    );
+  } catch (error) {
+    console.error('Error in place-order API:', error);
+    logSecurityEvent('ORDER_UNEXPECTED_ERROR', req, {
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
+    return addSecurityHeaders(
+      NextResponse.json(
+        { success: false, message: 'An unexpected error occurred. Please try again.' },
+        { status: 500 }
+      )
+    );
   }
 }
