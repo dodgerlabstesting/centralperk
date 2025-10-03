@@ -1,0 +1,8 @@
+{
+    "appService.zipIgnorePattern": [
+        "node_modules{,/**}",
+        ".vscode{,/**}"
+    ],
+    "appService.defaultWebAppToDeploy": "/subscriptions/d43b30c7-1cb8-4637-a03b-f2209be3ee21/resourceGroups/Dodger-Labs/providers/Microsoft.Web/sites/Central-Perk",
+    "appService.deploySubpath": "."
+}

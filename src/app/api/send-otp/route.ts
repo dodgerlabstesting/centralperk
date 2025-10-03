@@ -1,10 +1,21 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { randomBytes } from 'crypto';
+import {
+  sanitizeInput,
+  isValidEmail,
+  createRateLimiter,
+  createRateLimitResponse,
+  addSecurityHeaders,
+  logSecurityEvent,
+  detectInjectionPatterns,
+  validatePayloadSize,
+  generateSecureId
+} from '@/lib/security';
 
 // Global storage declaration for persistence across requests
 declare global {
-  var otpStorage: Map<string, { otp: string; email: string; expires: number }> | undefined;
+  var otpStorage: Map<string, { otp: string; email: string; expires: number; attempts: number }> | undefined;
   var otpCleanupInterval: NodeJS.Timeout | undefined;
 }
 
@@ -26,11 +37,75 @@ if (!global.otpCleanupInterval) {
   }, 5 * 60 * 1000);
 }
 
-export async function POST(req: Request) {
+// Create rate limiters
+const otpRateLimit = createRateLimiter(5, 15 * 60 * 1000); // 5 OTP requests per 15 minutes per IP
+const otpEmailRateLimit = createRateLimiter(3, 60 * 60 * 1000); // 3 OTP requests per hour per email
+
+export async function POST(req: NextRequest) {
   try {
-    const { email } = await req.json();
-    if (!email) {
-      return NextResponse.json({ success: false, message: 'Missing email' }, { status: 400 });
+    // Check payload size (max 10KB for OTP request)
+    if (!validatePayloadSize(req, 10 * 1024)) {
+      logSecurityEvent('OTP_PAYLOAD_TOO_LARGE', req);
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Request payload too large' },
+        { status: 413 }
+      ));
+    }
+
+    // Apply IP-based rate limiting
+    const rateCheck = otpRateLimit(req);
+    if (!rateCheck.allowed) {
+      logSecurityEvent('OTP_IP_RATE_LIMIT_EXCEEDED', req);
+      return createRateLimitResponse(rateCheck.resetTime || Date.now() + 900000);
+    }
+
+    // Parse and sanitize request body
+    const body = await req.json();
+    const sanitizedBody = sanitizeInput(body);
+    const { email } = sanitizedBody;
+
+    // Comprehensive input validation
+    if (!email || typeof email !== 'string') {
+      logSecurityEvent('OTP_MISSING_EMAIL', req);
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Email is required' },
+        { status: 400 }
+      ));
+    }
+
+    if (!isValidEmail(email)) {
+      logSecurityEvent('OTP_INVALID_EMAIL', req, { email });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Please enter a valid email address' },
+        { status: 400 }
+      ));
+    }
+
+    if (email.length > 254) {
+      logSecurityEvent('OTP_EMAIL_TOO_LONG', req, { email });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Email address is too long' },
+        { status: 400 }
+      ));
+    }
+
+    if (detectInjectionPatterns(email)) {
+      logSecurityEvent('OTP_INJECTION_ATTEMPT', req, { email });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid characters in email address' },
+        { status: 400 }
+      ));
+    }
+
+    // Apply email-based rate limiting
+    const emailKey = `email:${email.toLowerCase()}`;
+    const emailRateCheck = otpEmailRateLimit({ ...req, ip: emailKey } as any);
+    if (!emailRateCheck.allowed) {
+      logSecurityEvent('OTP_EMAIL_RATE_LIMIT_EXCEEDED', req, { email });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Too many OTP requests for this email. Please try again later.' },
+        { status: 429 }
+      ));
     }
 
     // Generate OTP on the server side
@@ -63,13 +138,20 @@ export async function POST(req: Request) {
     await transporter.sendMail(mailOptions);
 
     // Generate a secure session ID
-    const sessionId = randomBytes(32).toString('hex');
+    const sessionId = generateSecureId();
     
     // Store OTP securely in server memory with expiration (5 minutes)
     otpStorage.set(sessionId, {
       otp: otp,
-      email: email,
-      expires: Date.now() + (5 * 60 * 1000) // 5 minutes from now
+      email: email.toLowerCase().trim(),
+      expires: Date.now() + (5 * 60 * 1000), // 5 minutes from now
+      attempts: 0 // Track verification attempts
+    });
+
+    // Log successful OTP generation
+    logSecurityEvent('OTP_GENERATED_SUCCESS', req, { 
+      email: email.toLowerCase().trim(),
+      sessionId: sessionId.substring(0, 8) + '...' // Log partial session ID for tracking
     });
 
     // Return only the session ID to the client
