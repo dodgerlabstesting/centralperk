@@ -1,4 +1,3 @@
-
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, X, LogOut, ClipboardList, Plus, Minus, Clock } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
@@ -81,7 +80,7 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
                           </div>
 
                           <div className="flex items-center">
-                            <div className="flex items-center bg-pink-500 rounded-lg">
+                            <div className="flex items-center gap-2 w-fit bg-[#f9105e] rounded-lg py-1.5 px-4 shadow-[1px_1px_0_#f9105e]">
                               <button
                                 onClick={() => {
                                   if (item.quantity === 1) {
@@ -90,16 +89,16 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
                                     updateQuantity(item.id, item.quantity - 1);
                                   }
                                 }}
-                                className="w-8 h-8 flex items-center justify-center text-white"
+                                className="w-4 h-4 text-[#f9105e]"
                               >
-                                <Minus className="w-4 h-4" />
+                                <Minus className="w-4 h-4 text-white" />
                               </button>
-                              <span className="px-3 py-2 text-white font-medium">{item.quantity}</span>
+                              <span className="text-white font-bold text-md">{item.quantity}</span>
                               <button
                                 onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                className="w-8 h-8 flex items-center justify-center text-white"
+                                className="w-4 h-4 text-[#f9105e]"
                               >
-                                <Plus className="w-4 h-4" />
+                                <Plus className="w-4 h-4 text-white" />
                               </button>
                             </div>
                           </div>
@@ -159,7 +158,7 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
 
                 {/* Checkout Button */}
                 <Link href="/cart">
-                  <button className="w-full bg-pink-500 text-white py-4 rounded-xl font-bold text-lg">
+                  <button className="w-full bg-[#ef4372] text-white py-4 rounded-xl font-bold text-lg shadow-[1px_1px_0_#ef4372]">
                     Place Order
                   </button>
                 </Link>

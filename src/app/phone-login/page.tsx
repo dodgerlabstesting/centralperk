@@ -390,7 +390,7 @@ export default function PhoneLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-100 via-purple-50 to-white">
+    <div className="min-h-screen ">
       {/* Show loading state while checking existing auth */}
       {isCheckingAuth ? (
         <div className="min-h-screen flex items-center justify-center">
@@ -406,7 +406,7 @@ export default function PhoneLoginPage() {
             <div className="flex justify-center items-center">
               <div className="relative w-full h-full overflow-hidden">
                 <img
-                  src="/Login/loginpage.jpg"
+                  src="/Login/loginpage.png"
                   alt="Food delivery illustration"
                   className="w-full h-full object-cover"
                 />

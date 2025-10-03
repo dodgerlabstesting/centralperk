@@ -84,7 +84,7 @@ export default function CartPage() {
       <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 flex items-center justify-center px-4">
         <div className="text-center bg-white rounded-2xl p-8 shadow-lg max-w-sm w-full">
           <div className="mb-6 flex justify-center">
-            <ShoppingCart className="w-16 h-16 text-orange-500" />
+            <ShoppingCart className="w-16 h-16 text-[#f9105e]" />
           </div>
           <div className="text-6xl mb-6"></div>
           <h2 className="text-2xl font-bold text-gray-800 mb-4">Your cart is empty</h2>
@@ -92,7 +92,7 @@ export default function CartPage() {
             Looks like you haven&apos;t added anything to your cart yet. How about some coffee?
           </p>
           <Link href="/menu">
-            <button className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-semibold shadow-lg transition-all duration-300 active:scale-95">
+            <button className="w-full bg-[#f9105e] hover:bg-[#e00951] text-white py-3 rounded-xl font-semibold shadow-[1px_1px_0_#f9105e] transition-all duration-300 active:scale-95">
               Browse Menu
             </button>
           </Link>
@@ -153,19 +153,19 @@ export default function CartPage() {
                   </div>
 
                   <div className="flex items-center">
-                    <div className="flex items-center bg-pink-500 rounded-lg">
+                    <div className="flex items-center gap-2 w-fit bg-[#f9105e] rounded-lg py-1.5 px-4 shadow-[1px_1px_0_#f9105e]">
                       <button
                         onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                        className="w-8 h-8 flex items-center justify-center text-white"
+                        className="w-4 h-4 text-[#f9105e]"
                       >
-                        <Minus className="w-4 h-4" />
+                        <Minus className="w-4 h-4 text-white" />
                       </button>
-                      <span className="px-3 py-2 text-white font-medium">{item.quantity}</span>
+                      <span className="text-white font-bold text-md">{item.quantity}</span>
                       <button
                         onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                        className="w-8 h-8 flex items-center justify-center text-white"
+                        className="w-4 h-4 text-[#f9105e]"
                       >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="w-4 h-4 text-white" />
                       </button>
                     </div>
                   </div>
@@ -218,7 +218,7 @@ export default function CartPage() {
 
           <button
             onClick={handleCheckout}
-            className="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg transition-all duration-300 active:scale-95 flex items-center justify-center gap-2"
+            className="w-full bg-[#ef4372] hover:bg-[#e00951] text-white py-4 rounded-xl font-bold text-lg shadow-[1px_1px_0_#f9105e] transition-all duration-300 active:scale-95 flex items-center justify-center gap-2"
           >
             Place Order <PartyPopper className="w-5 h-5" />
           </button>
