@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const path = require('path');
+
 const nextConfig = {
   output: 'standalone',
   
@@ -65,12 +67,15 @@ const nextConfig = {
   },
 
   // Experimental features for security
-  experimental: {
-    serverComponentsExternalPackages: ['bcryptjs'],
-  },
+  // Note: `serverComponentsExternalPackages` moved to `serverExternalPackages` in newer Next.js versions.
+  serverExternalPackages: ['bcryptjs'],
 
   // Webpack configuration for security
   webpack: (config, { dev, isServer }) => {
+    // Ensure the '@' alias resolves to the src directory in all environments
+    if (!config.resolve) config.resolve = {};
+    if (!config.resolve.alias) config.resolve.alias = {};
+    config.resolve.alias['@'] = path.resolve(__dirname, 'src');
     // Security-related webpack configurations
     if (!dev && !isServer) {
       // Minimize bundle size and remove development artifacts
