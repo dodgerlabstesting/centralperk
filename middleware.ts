@@ -78,14 +78,18 @@ export function middleware(request: NextRequest) {
 
 // Function to add comprehensive security headers
 function addSecurityHeaders(response: NextResponse) {
-  // Content Security Policy - Strict policy to prevent XSS
+  // Content Security Policy - Allow Firebase and reCAPTCHA
   const cspPolicy = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live",
+    // Allow scripts from self, inline scripts (for Next.js), and Google reCAPTCHA
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://www.gstatic.com https://www.google.com/recaptcha/ https://www.google.com https://apis.google.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https: blob:",
-    "connect-src 'self' https://api.github.com https://vercel.live wss://ws-us3.pusher.com",
+    // Allow connections to Firebase and Google services
+    "connect-src 'self' https://api.github.com https://vercel.live wss://ws-us3.pusher.com https://*.googleapis.com https://*.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net",
+    // Allow iframes from Google reCAPTCHA
+    "frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'"
