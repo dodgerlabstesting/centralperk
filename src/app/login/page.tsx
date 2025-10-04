@@ -47,30 +47,88 @@ function LoginContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[url('/pink-joey.png')] md:bg-[url('/pink-joey-pc.png')] bg-cover bg-center bg-fixed">
-      <form onSubmit={handleLogin} className="bg-white/40 backdrop-blur-md rounded-2xl shadow-xl p-8 w-full max-w-md mx-9 flex flex-col gap-4">      
-        <h2 className="text-2xl font-bold text-orange-800 mb-2 text-center">Staff Login</h2>
-        <input
-          type="text"
-          placeholder="Username or Email"
-          value={usernameOrEmail}
-          required
-          onChange={e => setUsernameOrEmail(e.target.value)}
-          className="border rounded-lg px-4 py-2 text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          required
-          onChange={e => setPassword(e.target.value)}
-          className="border rounded-lg px-4 py-2 text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-        />
-        {error && <div className="text-red-500 text-sm text-center">{error}</div>}
-        <button type="submit" className="bg-orange-600 text-white rounded-lg py-2 font-bold hover:bg-orange-700 transition">
-          Login
-        </button>
-      </form>
+    <div className="min-h-screen">
+      {/* Header Illustration */}
+      <div className="relative pb-6">
+        <div className="flex justify-center items-center">
+          <div className="relative w-full max-w-md">
+            <img
+              src="/Login/loginpage.jpg"
+              alt="Staff login illustration"
+              className="w-full object-contain"
+            />
+          </div>
+        </div>
+
+        {/* Title */}
+        <div className="text-center mt-8 px-6">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Staff <span className="text-[#7e0bb1]">Portal</span>
+          </h1>
+          <p className="text-gray-600 text-base mt-2">Sign in to access your dashboard</p>
+        </div>
+      </div>
+
+      {/* Login Form */}
+      <div className="px-6 mt-6">
+        <form onSubmit={handleLogin} className="space-y-5 max-w-md mx-auto">
+          <div className="relative">
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Username or Email
+            </label>
+            <input
+              type="text"
+              placeholder="Enter your username or email"
+              value={usernameOrEmail}
+              required
+              onChange={e => setUsernameOrEmail(e.target.value)}
+              className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#7e0bb1] focus:border-[#7e0bb1] transition-all shadow-sm"
+            />
+          </div>
+
+          <div className="relative">
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Password
+            </label>
+            <input
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              required
+              onChange={e => setPassword(e.target.value)}
+              className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#7e0bb1] focus:border-[#7e0bb1] transition-all shadow-sm"
+            />
+          </div>
+
+          {error && (
+            <div className="text-red-600 text-sm text-center bg-red-50 p-3 rounded-xl border border-red-200">
+              <div className="flex items-center justify-center">
+                <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                <span className="font-medium">{error}</span>
+              </div>
+            </div>
+          )}
+
+          <button 
+            type="submit" 
+            className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-2xl py-4 text-lg font-semibold transition-all duration-200 shadow-md"
+          >
+            Sign In
+          </button>
+        </form>
+
+        {/* Footer Text */}
+        <div className="text-center mt-10 px-4 max-w-md mx-auto">
+          <p className="text-sm text-gray-600">
+            Need help? Contact your administrator
+          </p>
+        </div>
+      </div>
+
+      {/* Bottom spacing for mobile */}
+      <div className="h-24"></div>
     </div>
   );
 }
@@ -78,12 +136,10 @@ function LoginContent() {
 export default function LoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-[url('/pink-joey.png')] md:bg-[url('/pink-joey-pc.png')] bg-cover bg-center bg-fixed">
-        <div className="bg-white/40 backdrop-blur-md rounded-2xl shadow-xl p-8 w-full max-w-md mx-9">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-orange-800 mb-4">Loading...</h2>
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto"></div>
-          </div>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-[#7e0bb1] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-700">Loading...</p>
         </div>
       </div>
     }>

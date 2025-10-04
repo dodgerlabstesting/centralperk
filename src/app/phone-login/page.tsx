@@ -16,6 +16,7 @@ export default function PhoneLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [retryCountdown, setRetryCountdown] = useState(0);
+  const [resendCountdown, setResendCountdown] = useState(0);
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [recaptchaVerifier, setRecaptchaVerifier] = useState<RecaptchaVerifier | null>(null);
   const [recaptchaLoading, setRecaptchaLoading] = useState(true);
@@ -122,6 +123,17 @@ export default function PhoneLoginPage() {
     return () => clearInterval(interval);
   }, [retryCountdown]);
 
+  // Countdown timer for resend OTP
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (resendCountdown > 0) {
+      interval = setInterval(() => {
+        setResendCountdown((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [resendCountdown]);
+
   const formatPhoneNumber = (phone: string) => {
     if (!phone.startsWith('+')) {
       return '+91' + phone.replace(/\D/g, '');
@@ -189,6 +201,7 @@ export default function PhoneLoginPage() {
       const confirmation = await sendOTP(formattedPhone, recaptchaVerifier);
       setConfirmationResult(confirmation);
       setStep('otp');
+      setResendCountdown(30); // Start 30 second countdown
       // Focus first OTP input when step changes
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } catch (err: any) {
@@ -212,6 +225,7 @@ export default function PhoneLoginPage() {
           setConfirmationResult(confirmation);
           setRecaptchaVerifier(retryVerifier); // Update the verifier reference
           setStep('otp');
+          setResendCountdown(30); // Start 30 second countdown
           setTimeout(() => otpRefs.current[0]?.focus(), 100);
           return;
         } catch (retryErr: any) {
@@ -364,6 +378,7 @@ export default function PhoneLoginPage() {
       const formattedPhone = formatPhoneNumber(phoneNumber);
       const confirmation = await sendOTP(formattedPhone, verifierToUse);
       setConfirmationResult(confirmation);
+      setResendCountdown(30); // Restart 30 second countdown
       // Focus first OTP input after resend
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } catch (err: any) {
@@ -377,6 +392,7 @@ export default function PhoneLoginPage() {
           const confirmation = await sendOTP(formattedPhone, newVerifier);
           setConfirmationResult(confirmation);
           setRecaptchaVerifier(newVerifier);
+          setResendCountdown(30); // Restart 30 second countdown
           setTimeout(() => otpRefs.current[0]?.focus(), 100);
         } catch (retryErr: any) {
           setError(retryErr.message || 'Failed to resend OTP. Please refresh and try again.');
@@ -395,52 +411,71 @@ export default function PhoneLoginPage() {
       {isCheckingAuth ? (
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
-            <div className="w-16 h-16 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Checking your login status...</p>
+            <div className="w-16 h-16 border-4 border-[#7e0bb1] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-700">Checking your login status...</p>
           </div>
         </div>
       ) : (
         <>
           {/* Header Illustration */}
-          <div className="relative">
-            <div className="flex justify-center items-center">
-              <div className="relative w-full h-full overflow-hidden">
+          <div className="relative  pb-6">
+            {/* Back Button for OTP step */}
+            {step === 'otp' && (
+              <button
+                onClick={() => {
+                  setStep('phone');
+                  setOtp(['', '', '', '', '', '']);
+                  setError('');
+                  setConfirmationResult(null);
+                }}
+                className="absolute top-8 left-6 z-10 w-12 h-12 bg-[#7e0bb1] rounded-full flex items-center justify-center text-white hover:bg-[#6a0996] transition-colors shadow-lg"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+            )}
+
+            <div className="flex justify-center items-center ">
+              <div className="relative w-full max-w-md">
                 <img
-                  src="/Login/loginpage.png"
+                  src="/Login/loginpage.jpg"
                   alt="Food delivery illustration"
-                  className="w-full h-full object-cover"
+                  className="w-full object-contain"
                 />
               </div>
             </div>
 
             {/* Title */}
-            <div className="text-center mt-6">
-              <h1 className="text-2xl font-bold text-gray-800 mb-1">
-                Food Delivered in <span className="text-purple-600">20 mins</span>
-              </h1>
-            </div>
+            {step === 'phone' && (
+              <div className="text-center mt-8 px-6">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                  Food Delivered in <span className="text-[#7e0bb1]">20 mins</span>
+                </h1>
+              </div>
+            )}
           </div>
 
       {/* Login Form */}
-      <div className="px-6">
+      <div className="px-6 mt-6">
         {step === 'phone' ? (
-          <div className="space-y-4">
+          <div className="space-y-5 max-w-md mx-auto">
             <div className="relative">
-              <div className="flex items-center bg-gray-100 rounded-xl px-4 py-4">
-                <span className="text-gray-500 font-medium text-base mr-3">+91</span>
+              <div className="flex items-center bg-white rounded-2xl px-5 py-4 shadow-sm border border-gray-200">
+                <span className="text-gray-700 font-semibold text-base mr-2">+91</span>
                 <Input
                   type="tel"
                   placeholder="Enter Phone Number"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   onKeyPress={(e) => handleKeyPress(e, handleSendOTP)}
-                  className="border-0 bg-transparent text-gray-800 placeholder-gray-400 text-base font-medium focus-visible:ring-0 focus-visible:ring-offset-0 p-0"
+                  className="border-0 bg-transparent text-gray-800 placeholder-gray-400 text-base font-normal focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto"
                 />
               </div>
             </div>
 
             {error && (
-              <div className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
+              <div className="text-red-600 text-sm text-center bg-red-50 p-3 rounded-xl border border-red-200">
                 {error}
               </div>
             )}
@@ -448,7 +483,7 @@ export default function PhoneLoginPage() {
             <Button
               onClick={handleSendOTP}
               disabled={loading || retryCountdown > 0 || phoneNumber.length !== 10 || recaptchaLoading}
-              className="w-full bg-purple-600 hover:bg-purple-700 text-white rounded-xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50"
+              className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-2xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
             >
               {recaptchaLoading ? (
                 <div className="flex items-center justify-center">
@@ -472,19 +507,16 @@ export default function PhoneLoginPage() {
             <div id="recaptcha-container-retry" className="flex justify-center my-4"></div>
           </div>
         ) : step === 'otp' ? (
-          <div className="space-y-6">
-            <div className="text-center">
-              <h2 className="text-xl font-semibold text-gray-800 mb-2">Enter OTP</h2>
-              <p className="text-sm text-gray-500 mb-4">
-                OTP sent to +91 {phoneNumber}
-              </p>
-              <p className="text-xs text-gray-400">
-                Didn't receive? Check your messages or try resending
+          <div className="space-y-8 max-w-md mx-auto">
+            <div className="text-left px-2">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">OTP Verification</h2>
+              <p className="text-base text-gray-600">
+                OTP has been sent to <span className="font-semibold text-gray-900">+91 {phoneNumber}</span>
               </p>
             </div>
 
-            {/* Improved OTP Input Boxes */}
-            <div className="flex justify-center space-x-3 px-4">
+            {/* OTP Input Boxes */}
+            <div className="flex justify-between gap-2 px-2">
               {otp.map((digit, index) => (
                 <input
                   key={index}
@@ -498,28 +530,38 @@ export default function PhoneLoginPage() {
                   onKeyDown={(e) => handleOtpKeyDown(index, e)}
                   onPaste={index === 0 ? handleOtpPaste : undefined}
                   className={`
-                    w-12 h-14 sm:w-14 sm:h-16 
-                    text-2xl sm:text-3xl font-bold text-center 
+                    w-[50px] h-[60px] sm:w-[54px] sm:h-[64px]
+                    text-2xl font-bold text-center 
                     border-2 rounded-xl
                     transition-all duration-200
-                    focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500
-                    ${digit ? 'border-purple-400 bg-purple-50 text-purple-700' : 'border-gray-300 bg-white text-gray-700'}
+                    focus:outline-none focus:ring-2 focus:ring-[#7e0bb1] focus:border-[#7e0bb1]
+                    ${digit ? 'border-gray-900 bg-white text-gray-900' : 'border-gray-300 bg-gray-100 text-gray-700'}
                     ${error && !digit ? 'border-red-300 bg-red-50' : ''}
-                    hover:border-purple-300
+                    hover:border-gray-400
                   `}
                 />
               ))}
             </div>
 
-            {/* OTP Input Helper Text */}
-            <div className="text-center">
-              <p className="text-xs text-gray-400">
-                Enter the 6-digit code • Tap to paste if copied
-              </p>
+            {/* Resend OTP Timer */}
+            <div className="text-left px-2">
+              {resendCountdown > 0 ? (
+                <p className="text-sm text-gray-600">
+                  Resend OTP in <span className="font-semibold text-gray-900">{resendCountdown}s</span>
+                </p>
+              ) : (
+                <button
+                  onClick={handleResendOTP}
+                  disabled={loading}
+                  className="text-sm text-[#7e0bb1] font-semibold hover:text-[#6a0996] disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Resending...' : 'Resend OTP'}
+                </button>
+              )}
             </div>
 
             {error && (
-              <div className="text-red-500 text-sm text-center bg-red-50 p-3 rounded-lg border border-red-200">
+              <div className="text-red-600 text-sm text-center bg-red-50 p-3 rounded-xl border border-red-200 mx-2">
                 <div className="flex items-center justify-center">
                   <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
@@ -528,66 +570,12 @@ export default function PhoneLoginPage() {
                 </div>
               </div>
             )}
-
-            <Button
-              onClick={handleVerifyOTP}
-              disabled={loading || otp.some(digit => digit === '')}
-              className="w-full bg-purple-600 hover:bg-purple-700 text-white rounded-xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50"
-            >
-              {loading ? (
-                <div className="flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Verifying...
-                </div>
-              ) : (
-                'Verify OTP'
-              )}
-            </Button>
-
-            <div className="flex flex-col space-y-3">
-              {/* <Button
-                variant="outline"
-                onClick={handleResendOTP}
-                disabled={loading}
-                className="w-full border-purple-600 text-purple-600 hover:bg-purple-50 rounded-xl py-5 text-base font-medium"
-              >
-                {loading ? (
-                  <div className="flex items-center justify-center">
-                    <div className="w-4 h-4 border-2 border-purple-600 border-t-transparent rounded-full animate-spin mr-2"></div>
-                    Resending...
-                  </div>
-                ) : (
-                  <>
-                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    Resend OTP
-                  </>
-                )}
-              </Button> */}
-
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setStep('phone');
-                  setOtp(['', '', '', '', '', '']);
-                  setError('');
-                  setConfirmationResult(null);
-                }}
-                className="w-full text-purple-600 hover:text-purple-700 hover:bg-purple-50 rounded-xl py-5 text-base font-medium"
-              >
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Change Phone Number
-              </Button>
-            </div>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-6 max-w-md mx-auto">
             <div className="text-center">
-              <h2 className="text-xl font-semibold text-gray-800 mb-2">Complete Your Profile</h2>
-              <p className="text-sm text-gray-500">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Complete Your Profile</h2>
+              <p className="text-base text-gray-600">
                 Please provide your details to continue
               </p>
             </div>
@@ -598,19 +586,19 @@ export default function PhoneLoginPage() {
                 placeholder="Your Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full border-2 border-gray-200 rounded-xl py-6 px-4 text-base focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:border-purple-500"
+                className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base focus-visible:ring-2 focus-visible:ring-[#7e0bb1] focus-visible:border-[#7e0bb1] shadow-sm"
               />
               <Input
                 type="email"
                 placeholder="Email Address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full border-2 border-gray-200 rounded-xl py-6 px-4 text-base focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:border-purple-500"
+                className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base focus-visible:ring-2 focus-visible:ring-[#7e0bb1] focus-visible:border-[#7e0bb1] shadow-sm"
               />
             </div>
 
             {error && (
-              <div className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
+              <div className="text-red-600 text-sm text-center bg-red-50 p-3 rounded-xl border border-red-200">
                 {error}
               </div>
             )}
@@ -618,37 +606,29 @@ export default function PhoneLoginPage() {
             <Button
               onClick={handleCompleteRegistration}
               disabled={loading || !name.trim() || !email.trim()}
-              className="w-full bg-purple-600 hover:bg-purple-700 text-white rounded-xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50"
+              className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-2xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
             >
-              Complete Registration
-            </Button>
-
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setStep('phone');
-                setOtp(['', '', '', '', '', '']);
-                setName('');
-                setEmail('');
-                setError('');
-                setConfirmationResult(null);
-              }}
-              className="w-full text-purple-600 hover:text-purple-700 hover:bg-purple-50 rounded-xl py-6 text-base font-medium"
-            >
-              Start Over
+              {loading ? (
+                <div className="flex items-center justify-center">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                  Completing...
+                </div>
+              ) : (
+                'Complete Registration'
+              )}
             </Button>
           </div>
         )}
 
         {/* Terms and Privacy */}
-        <div className="text-center mt-8 px-4">
-          <p className="text-sm text-gray-500">
+        <div className="text-center mt-10 px-4 max-w-md mx-auto">
+          <p className="text-sm text-gray-600 leading-relaxed">
             By continuing, you agree to our{' '}
-            <button className="text-purple-600 font-medium hover:underline">
+            <button className="text-[#7e0bb1] font-semibold hover:underline">
               Terms of Use
             </button>{' '}
             &{' '}
-            <button className="text-purple-600 font-medium hover:underline">
+            <button className="text-[#7e0bb1] font-semibold hover:underline">
               Privacy Policy
             </button>
           </p>
@@ -656,7 +636,7 @@ export default function PhoneLoginPage() {
       </div>
 
       {/* Bottom spacing for mobile */}
-      <div className="h-20"></div>
+      <div className="h-24"></div>
       </>
       )}
     </div>

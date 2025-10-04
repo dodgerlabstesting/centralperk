@@ -3,7 +3,19 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { LogOut, UserPlus, Trash2, Menu as MenuIcon } from 'lucide-react';
+import { 
+  Menu as MenuIcon, 
+  UserPlus, 
+  Package, 
+  Clock, 
+  CheckCircle2, 
+  DollarSign,
+  Coffee,
+  TrendingUp,
+  BarChart3,
+  UserStar,
+  User2
+} from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
 
 interface OrderItem {
@@ -115,39 +127,40 @@ export default function DashboardPage() {
 
   const getStatusColor = (status: Order['status']) => {
     switch (status) {
-      case 'pending': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'delivered': return 'bg-green-100 text-green-800 border-green-200';
-      case 'ready': return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'pending': return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+      case 'delivered': return 'bg-green-50 text-green-700 border-green-200';
+      case 'ready': return 'bg-blue-50 text-blue-700 border-blue-200';
       case 'payment_verification_pending': 
-        return 'bg-red-100 text-red-800 border-red-200 hover:bg-red-200 transition-colors animate-pulse';
+        return 'bg-red-50 text-red-700 border-red-200';
       default: 
-        return 'bg-gray-100 text-gray-800 border-gray-200 hover:bg-gray-200 transition-colors';
+        return 'bg-gray-50 text-gray-700 border-gray-200';
   }
 };
 
   const getStatusIcon = (status: Order['status']) => {
     switch (status) {
-      case 'pending': return '⏳';
-      case 'ready': return '✅';
-      case 'delivered': return '🎉';
-      case 'payment_verification_pending': return '💳';
-    default: return '📋';
+      case 'pending': return <Clock className="w-3.5 h-3.5" />;
+      case 'ready': return <CheckCircle2 className="w-3.5 h-3.5" />;
+      case 'delivered': return <Package className="w-3.5 h-3.5" />;
+      case 'payment_verification_pending': return <DollarSign className="w-3.5 h-3.5" />;
+      default: return <Package className="w-3.5 h-3.5" />;
     }
   };
+  
   const getStatusLabel = (status: Order['status']) => {
-  switch (status) {
-    case 'payment_verification_pending': 
-      return 'Verification Pending';
-    case 'pending': 
-      return 'Pending';
-    case 'ready': 
-      return 'Ready';
-    case 'delivered': 
-      return 'Delivered';
-    default: 
-      return (status as string).replace(/_/g, ' ').replace(/\b\w/g, c=> c.toUpperCase());
-  }
-};
+    switch (status) {
+      case 'payment_verification_pending': 
+        return 'Verification Pending';
+      case 'pending': 
+        return 'Pending';
+      case 'ready': 
+        return 'Ready';
+      case 'delivered': 
+        return 'Delivered';
+      default: 
+        return (status as string).replace(/_/g, ' ').replace(/\b\w/g, c=> c.toUpperCase());
+    }
+  };
 
   const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
   const todayOrders = orders.length;
@@ -163,18 +176,65 @@ export default function DashboardPage() {
   if (!authorized || role === 'barista') return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        {/* Sidebar Toggle */}
-        <div className="flex justify-end px-4 pt-4 absolute top-0 right-0 left-0 z-50 pointer-events-none">
-          <button
-            type="button"
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="bg-orange-500 text-white p-2 rounded-xl hover:bg-orange-600 transition flex items-center pointer-events-auto"
-            aria-label="Menu"
-          >
-            <MenuIcon className="w-5 h-5" />
-          </button>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="bg-white border-b border-gray-200 sticky top-0 z-50">
+          <div className="px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <User2 className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-xl md:text-2xl font-bold text-gray-900">Admin Dashboard</h1>
+                  <p className="text-sm text-gray-600 hidden sm:block">Manage orders and analytics</p>
+                </div>
+                </div>
+              <button
+                type="button"
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                aria-label="Menu"
+              >
+                <MenuIcon className="w-5 h-5 text-gray-700" />
+              </button>
+            </div>
+          </div>
+
+          {/* Tab Navigation */}
+          <div className="px-4 sm:px-6 lg:px-8">
+            <div className="flex gap-1 border-b border-gray-200">
+              <button
+                onClick={() => setSelectedTab('orders')}
+                className={`px-4 py-3 font-medium text-sm transition-all relative flex items-center gap-2 ${
+                  selectedTab === 'orders'
+                    ? 'text-blue-600'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <Package className="w-4 h-4" />
+                Orders
+                {selectedTab === 'orders' && (
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" />
+                )}
+              </button>
+              <button
+                onClick={() => setSelectedTab('analytics')}
+                className={`px-4 py-3 font-medium text-sm transition-all relative flex items-center gap-2 ${
+                  selectedTab === 'analytics'
+                    ? 'text-blue-600'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <BarChart3 className="w-4 h-4" />
+                Analytics
+                {selectedTab === 'analytics' && (
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
 
         <Sidebar 
@@ -188,240 +248,225 @@ export default function DashboardPage() {
             }
           ]}
           onLogout={handleLogout}
-          isAdmin={true} // Add this line to enable admin features in sidebar
+          isAdmin={true}
         />
 
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
-        >
-          <h1 className="text-4xl md:text-6xl font-bold text-orange-800 mb-4 pt-14">
-            Admin Dashboard
-          </h1>
-          <p className="text-xl text-gray-600">
-            Managing Central Perk, one order at a time
-          </p>
-        </motion.div>
+        <div className="px-4 sm:px-6 lg:px-8 py-6">
 
-        {/* Tab Navigation */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex justify-center mb-8"
-        >
-          <div className="bg-white rounded-lg p-1 shadow-lg">
-            <button
-              onClick={() => setSelectedTab('orders')}
-              className={`px-6 py-3 rounded-md font-semibold transition-all duration-300 ${
-                selectedTab === 'orders'
-                  ? 'bg-orange-500 text-white shadow-md'
-                  : 'text-orange-500 hover:bg-orange-50'
-              }`}
-            >
-              📋 Orders
-            </button>
-            <button
-              onClick={() => setSelectedTab('analytics')}
-              className={`px-6 py-3 rounded-md font-semibold transition-all duration-300 ${
-                selectedTab === 'analytics'
-                  ? 'bg-orange-500 text-white shadow-md'
-                  : 'text-orange-500 hover:bg-orange-50'
-              }`}
-            >
-              📊 Analytics
-            </button>
-          </div>
-        </motion.div>
+          {selectedTab === 'orders' ? (
+            <>
+              {/* Quick Stats */}
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"
+              >
+                {[
+                  { label: 'Total Orders', value: todayOrders, icon: Package, color: 'bg-blue-600' },
+                  { label: 'Pending', value: pendingOrders, icon: Clock, color: 'bg-yellow-500' },
+                  { label: 'Completed', value: completedOrders, icon: CheckCircle2, color: 'bg-green-600' },
+                  { label: 'Revenue', value: `₹${totalRevenue.toFixed(2)}`, icon: DollarSign, color: 'bg-purple-600' }
+                ].map((stat, index) => {
+                  const IconComponent = stat.icon;
+                  return (
+                    <motion.div
+                      key={stat.label}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`${stat.color} w-10 h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0`}>
+                          <IconComponent className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="text-xl md:text-2xl font-bold text-gray-900">{stat.value}</div>
+                          <div className="text-gray-600 text-xs md:text-sm">{stat.label}</div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
 
-        {selectedTab === 'orders' ? (
-          <>
-            {/* Quick Stats */}
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8"
-            >
-              {[
-                { label: 'Total Orders', value: todayOrders, icon: '📦', color: 'bg-blue-500' },
-                { label: 'Pending', value: pendingOrders, icon: '⏳', color: 'bg-yellow-500' },
-                { label: 'Completed', value: completedOrders, icon: '✅', color: 'bg-green-500' },
-                { label: 'Revenue', value: `₹${totalRevenue.toFixed(2)}`, icon: '💰', color: 'bg-purple-500' }
-              ].map((stat, index) => (
-                <motion.div
-                  key={stat.label}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="bg-white rounded-xl p-6 shadow-lg text-center"
-                >
-                  <div className={`${stat.color} w-12 h-12 rounded-full flex items-center justify-center text-white text-xl mx-auto mb-3`}>
-                    {stat.icon}
-                  </div>
-                  <div className="text-2xl font-bold text-gray-800 mb-1">{stat.value}</div>
-                  <div className="text-gray-600 text-sm">{stat.label}</div>
-                </motion.div>
-              ))}
-            </motion.div>
-
-            {/* Orders List */}
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-2xl shadow-lg overflow-hidden"
-            >
-              <div className="p-6 border-b border-gray-200">
-                <h2 className="text-2xl font-bold text-gray-800">Orders History</h2>
-              </div>
+              {/* Orders List */}
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-white border border-gray-200 rounded-lg overflow-hidden"
+              >
+                <div className="p-4 md:p-6 border-b border-gray-200 bg-gray-50">
+                  <h2 className="text-lg md:text-xl font-bold text-gray-900">Orders History</h2>
+                  <p className="text-sm text-gray-600 mt-1">View and manage all orders</p>
+                </div>
               
-              <div className="divide-y divide-gray-200">
-                {[...orders]
-                  .sort((a, b) => {
-                    const dateTimeA = parseDateTime(a.date || '', a.time);
-                    const dateTimeB = parseDateTime(b.date || '', b.time);
-                    return dateTimeB.getTime() - dateTimeA.getTime();
-                  })
-                  .map((order, index) => (
-                  <motion.div
-                    key={order.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className="p-6 hover:bg-gray-50 transition-colors"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-4 mb-2">
-                          <h3 className="text-lg font-semibold text-gray-800">
-                            Order #{order.id}
-                          </h3>
-                          <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(order.status)}`}>
-                            {getStatusIcon(order.status)} {getStatusLabel(order.status)}
+                <div className="divide-y divide-gray-200">
+                  {[...orders]
+                    .sort((a, b) => {
+                      const dateTimeA = parseDateTime(a.date || '', a.time);
+                      const dateTimeB = parseDateTime(b.date || '', b.time);
+                      return dateTimeB.getTime() - dateTimeA.getTime();
+                    })
+                    .map((order, index) => (
+                    <motion.div
+                      key={order.id}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: Math.min(index * 0.03, 0.3) }}
+                      className="p-4 md:p-6 hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-base md:text-lg font-bold text-gray-900 mb-2">
+                              Order #{order.id}
+                            </h3>
+                            <div className="space-y-1">
+                              <p className="text-sm text-gray-600">
+                                <span className="font-medium text-gray-900">Customer:</span> {order.customerName}
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                <span className="font-medium text-gray-900">Time:</span> {order.time}
+                              </p>
+                              {order.date && (
+                                <p className="text-sm text-gray-600">
+                                  <span className="font-medium text-gray-900">Date:</span> {order.date}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className={`px-2.5 py-1 rounded-md text-xs font-medium border whitespace-nowrap flex items-center gap-1 ${getStatusColor(order.status)}`}>
+                            {getStatusIcon(order.status)}
+                            <span>{getStatusLabel(order.status)}</span>
                           </span>
                         </div>
                         
-                        <p className="text-gray-600 mb-1">
-                          <strong>Customer:</strong> {order.customerName}
-                        </p>
-                        <p className="text-gray-600 mb-1">
-                          <strong>Time:</strong> {order.time}
-                        </p>
-                        {order.date && (
-                          <p className="text-gray-600 mb-1">
-                            <strong>Date:</strong> {order.date}
-                          </p>
-                        )}
-                        <div className="mb-3">
-                          <strong className="text-gray-600">Items:</strong>
-                          <ul className="mt-1 ml-4 list-disc">
+                        <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                          <p className="text-sm font-medium text-gray-900 mb-2">Order Items:</p>
+                          <ul className="space-y-1">
                             {order.items.map((item, idx) => {
                               if (typeof item === 'string') {
                                 return (
-                                  <li key={idx} className="text-gray-700">
-                                    {item} <span className="text-xs text-gray-500">(x1)</span>
+                                  <li key={idx} className="text-sm text-gray-700 flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 bg-blue-600 rounded-full"></span>
+                                    {item} <span className="text-xs text-gray-500">(×1)</span>
                                   </li>
                                 );
                               } else {
                                 return (
-                                  <li key={idx} className="text-gray-700">
-                                    {item.name} <span className="text-xs text-gray-500">(x{item.quantity})</span>
+                                  <li key={idx} className="text-sm text-gray-700 flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 bg-blue-600 rounded-full"></span>
+                                    {item.name} <span className="text-xs text-gray-500">(×{item.quantity})</span>
                                   </li>
                                 );
                               }
                             })}
                           </ul>
                         </div>
-                        <p className="text-lg font-bold text-orange-600">
-                          Total: ₹{order.total.toFixed(2)}
-                        </p>
+                        
+                        <div className="flex items-center justify-between pt-2 border-t border-gray-200">
+                          <p className="text-base md:text-lg font-bold text-blue-600">
+                            Total: ₹{order.total.toFixed(2)}
+                          </p>
+                        </div>
                       </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </motion.div>
+            </>
+          ) : (
+            /* Analytics Tab */
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="grid md:grid-cols-2 gap-6"
+            >
+              {/* Popular Items */}
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <TrendingUp className="w-5 h-5 text-blue-600" />
+                  <h3 className="text-lg md:text-xl font-bold text-gray-900">Popular Items Today</h3>
+                </div>
+                <div className="space-y-3">
+                  {[
+                    { name: 'Central Perk Signature Blend', orders: 15 },
+                    { name: 'Joey\'s Meatball Sub', orders: 8 },
+                    { name: 'Rachel\'s Vanilla Latte', orders: 12 },
+                    { name: 'The Cheesecake', orders: 6 }
+                  ].map((item, index) => (
+                    <div key={item.name} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100 hover:border-blue-200 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Coffee className="w-4 h-4 text-gray-600 flex-shrink-0" />
+                        <span className="font-medium text-gray-900 text-sm truncate">{item.name}</span>
+                      </div>
+                      <span className="bg-blue-100 text-blue-700 px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap ml-2 flex items-center gap-1">
+                        <Package className="w-3 h-3" />
+                        {item.orders}
+                      </span>
                     </div>
-                  </motion.div>
-                ))}
+                  ))}
+                </div>
+              </div>
+
+              {/* Performance Metrics */}
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <BarChart3 className="w-5 h-5 text-blue-600" />
+                  <h3 className="text-lg md:text-xl font-bold text-gray-900">Today&apos;s Performance</h3>
+                </div>
+                <div className="space-y-5">
+                  <div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-sm text-gray-600">Order Completion Rate</span>
+                      <span className="font-bold text-green-600 text-sm">87%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                      <div className="bg-green-600 h-2.5 rounded-full transition-all" style={{ width: '87%' }}></div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-sm text-gray-600">Average Preparation Time</span>
+                      <span className="font-bold text-blue-600 text-sm">12 min</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                      <div className="bg-blue-600 h-2.5 rounded-full transition-all" style={{ width: '75%' }}></div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-sm text-gray-600">Customer Satisfaction</span>
+                      <span className="font-bold text-purple-600 text-sm">4.8/5</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                      <div className="bg-purple-600 h-2.5 rounded-full transition-all" style={{ width: '96%' }}></div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </motion.div>
-          </>
-        ) : (
-          /* Analytics Tab */
+          )}
+
+          {/* Footer Message */}
           <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="grid md:grid-cols-2 gap-8"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="text-center mt-8 p-6 bg-white border border-gray-200 rounded-lg"
           >
-            {/* Popular Items */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <h3 className="text-2xl font-bold text-gray-800 mb-6">Popular Items Today</h3>
-              <div className="space-y-4">
-                {[
-                  { name: 'Central Perk Signature Blend', orders: 15, icon: '☕' },
-                  { name: 'Joey\'s Meatball Sub', orders: 8, icon: '🥪' },
-                  { name: 'Rachel\'s Vanilla Latte', orders: 12, icon: '☕' },
-                  { name: 'The Cheesecake', orders: 6, icon: '🍰' }
-                ].map((item, index) => (
-                  <div key={item.name} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{item.icon}</span>
-                      <span className="font-medium text-gray-800">{item.name}</span>
-                    </div>
-                    <span className="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-sm font-bold">
-                      {item.orders} orders
-                    </span>
-                  </div>
-                ))}
-              </div>
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <Coffee className="w-5 h-5 text-blue-600" />
+              <p className="text-base md:text-lg text-gray-700">
+                &ldquo;We were on a break... from serving amazing coffee!&rdquo;
+              </p>
             </div>
-
-            {/* Performance Metrics */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <h3 className="text-2xl font-bold text-gray-800 mb-6">Today&apos;s Performance</h3>
-              <div className="space-y-6">
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-gray-600">Order Completion Rate</span>
-                    <span className="font-bold text-green-600">87%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-3">
-                    <div className="bg-green-500 h-3 rounded-full" style={{ width: '87%' }}></div>
-                  </div>
-                </div>
-                
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-gray-600">Average Preparation Time</span>
-                    <span className="font-bold text-blue-600">12 min</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-3">
-                    <div className="bg-blue-500 h-3 rounded-full" style={{ width: '75%' }}></div>
-                  </div>
-                </div>
-                
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-gray-600">Customer Satisfaction</span>
-                    <span className="font-bold text-purple-600">4.8/5</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-3">
-                    <div className="bg-purple-500 h-3 rounded-full" style={{ width: '96%' }}></div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p className="text-blue-600 font-medium text-sm">Keep up the great work!</p>
           </motion.div>
-        )}
-
-        {/* Fun Quote for Staff */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="text-center mt-12 p-8 bg-white/50 rounded-2xl"
-        >
-          <p className="text-xl italic text-orange-800 mb-2">
-            &ldquo;We were on a break... from serving amazing coffee!&rdquo;
-          </p>
-          <p className="text-orange-600 font-medium">Keep up the great work! ☕</p>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

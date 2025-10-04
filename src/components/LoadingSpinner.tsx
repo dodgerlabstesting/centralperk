@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
 
 interface LoadingSpinnerProps {
   size?: 'sm' | 'md' | 'lg';
@@ -9,23 +9,19 @@ interface LoadingSpinnerProps {
 
 export default function LoadingSpinner({ size = 'md', message }: LoadingSpinnerProps) {
   const sizeClasses = {
-    sm: 'w-8 h-8',
-    md: 'w-12 h-12',
+    sm: 'w-6 h-6',
+    md: 'w-10 h-10',
     lg: 'w-16 h-16'
   };
 
   return (
-    <div className="flex flex-col items-center justify-center py-12">
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-        className={`${sizeClasses[size]} text-orange-500 mb-4`}
-      >
-        ☕
-      </motion.div>
-      {message && (
-        <p className="text-gray-600 text-center">{message}</p>
-      )}
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="flex flex-col items-center gap-3">
+        <Loader2 className={`${sizeClasses[size]} text-blue-600 animate-spin`} />
+        {message && (
+          <p className="text-gray-600 text-sm font-medium">{message}</p>
+        )}
+      </div>
     </div>
   );
 }

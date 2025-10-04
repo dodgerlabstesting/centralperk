@@ -2,7 +2,21 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { LogOut, Loader2, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { 
+  LogOut, 
+  Search, 
+  X, 
+  Clock, 
+  User, 
+  ShoppingBag, 
+  CheckCircle2, 
+  AlertCircle,
+  Package,
+  ChefHat,
+  Coffee,
+  ArrowRight,
+  Filter
+} from "lucide-react";
 
 interface OrderItem {
   name: string;
@@ -214,58 +228,141 @@ export default function BaristaDashboardPage() {
     router.replace('/login');
   }
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center">
+        <div className="relative w-16 h-16 mx-auto mb-4">
+          <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
+          <div className="absolute inset-0 border-4 border-blue-600 rounded-full border-t-transparent animate-spin"></div>
+        </div>
+        <p className="text-gray-700 font-medium">Loading dashboard...</p>
+      </div>
+    </div>
+  );
   if (!authorized) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        {/* Logout Button */}
-        <button
-          onClick={handleLogout}
-          className="absolute top-1 right-4 flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-xl font-semibold hover:bg-red-700 transition z-50"
-        >
-          <LogOut className="w-5 h-5" />
-          Logout
-        </button>
-        
-        {/* Header */}
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                <ChefHat className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+                  Barista Dashboard
+                </h1>
+                <p className="text-sm text-gray-500 hidden sm:block">Manage and track orders</p>
+              </div>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white px-4 py-2.5 rounded-lg font-medium transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Stats Overview */}
         <motion.div 
-          initial={{ opacity: 0, y: -20 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6"
         >
-          <h1 className="text-4xl md:text-6xl font-bold text-orange-800 mb-4 pt-14">
-            Barista Dashboard
-          </h1>
+          <div className="bg-white rounded-xl p-4 border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                <AlertCircle className="w-5 h-5 text-orange-600" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold text-gray-900">{pendingOrders.filter(o => o.status === 'payment_verification_pending').length}</p>
+            <p className="text-sm text-gray-600">To Verify</p>
+          </div>
+          
+          <div className="bg-white rounded-xl p-4 border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                <Package className="w-5 h-5 text-blue-600" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold text-gray-900">{pendingOrders.filter(o => o.status === 'pending').length}</p>
+            <p className="text-sm text-gray-600">Preparing</p>
+          </div>
+          
+          <div className="bg-white rounded-xl p-4 border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                <Coffee className="w-5 h-5 text-purple-600" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold text-gray-900">{pendingOrders.filter(o => o.status === 'ready').length}</p>
+            <p className="text-sm text-gray-600">Ready</p>
+          </div>
+          
+          <div className="bg-white rounded-xl p-4 border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5 text-green-600" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold text-gray-900">{deliveredOrders.length}</p>
+            <p className="text-sm text-gray-600">Delivered</p>
+          </div>
         </motion.div>
 
         {/* Tab Navigation */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex justify-center mb-8"
+          className="mb-6"
         >
-          <div className="bg-white rounded-lg p-1 shadow-lg flex gap-2">
+          <div className="bg-white rounded-xl p-1 border border-gray-200 inline-flex">
             <button
               onClick={() => setSelectedTab('pending')}
-              className={`px-6 py-3 rounded-md font-semibold transition-all duration-300 ${
+              className={`px-6 py-2.5 rounded-lg font-medium text-sm transition-all ${
                 selectedTab === 'pending'
-                  ? 'bg-orange-500 text-white shadow-md'
-                  : 'text-orange-500 hover:bg-orange-50'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              Pending Orders ({pendingOrders.length})
+              <span className="flex items-center gap-2">
+                <Package className="w-4 h-4" />
+                <span>Active Orders</span>
+                {pendingOrders.length > 0 && (
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                    selectedTab === 'pending' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-700'
+                  }`}>
+                    {pendingOrders.length}
+                  </span>
+                )}
+              </span>
             </button>
             <button
               onClick={() => setSelectedTab('delivered')}
-              className={`px-6 py-3 rounded-md font-semibold transition-all duration-300 ${
+              className={`px-6 py-2.5 rounded-lg font-medium text-sm transition-all ${
                 selectedTab === 'delivered'
-                  ? 'bg-orange-500 text-white shadow-md'
-                  : 'text-orange-500 hover:bg-orange-50'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              Delivered Orders ({deliveredOrders.length})
+              <span className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Completed</span>
+                {deliveredOrders.length > 0 && (
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                    selectedTab === 'delivered' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-700'
+                  }`}>
+                    {deliveredOrders.length}
+                  </span>
+                )}
+              </span>
             </button>
           </div>
         </motion.div>
@@ -276,91 +373,100 @@ export default function BaristaDashboardPage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-6"
         >
-          <div className="bg-white rounded-2xl shadow-lg p-4">
+          <div className="bg-white rounded-xl p-4 border border-gray-200">
             <div className="flex items-center gap-3">
               <div className="relative flex-1">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Search className="h-5 w-5 text-gray-400" />
-                </div>
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search by Order ID (numbers only)..."
+                  placeholder="Search by Order ID..."
                   value={searchId}
                   onChange={(e) => {
-                    // Only allow numbers
                     const value = e.target.value.replace(/[^0-9]/g, '');
                     setSearchId(value);
                   }}
-                  className="block w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                  className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                 />
                 {searchId && (
                   <button
                     onClick={clearSearch}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center hover:text-gray-600 transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2"
                   >
-                    <X className="h-5 w-5 text-gray-400" />
+                    <X className="h-5 w-5 text-gray-400 hover:text-gray-600 transition-colors" />
                   </button>
                 )}
               </div>
-              {searchId && (
-                <button
-                  onClick={clearSearch}
-                  className="px-4 py-3 bg-gray-100 text-gray-600 rounded-xl hover:bg-gray-200 transition-colors font-medium"
-                >
-                  Clear Search
-                </button>
-              )}
             </div>
             {searchId && (
-              <div className="mt-2 text-sm text-gray-600">
-                {filteredOrders.length === 0 
-                  ? `No orders found with ID containing "${searchId}"` 
-                  : `Found ${filteredOrders.length} order${filteredOrders.length === 1 ? '' : 's'} with ID containing "${searchId}"`
-                }
+              <div className="mt-3 flex items-center gap-2 text-sm">
+                {filteredOrders.length === 0 ? (
+                  <>
+                    <AlertCircle className="w-4 h-4 text-red-500" />
+                    <span className="text-red-600 font-medium">No orders found with ID containing "{searchId}"</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    <span className="text-green-600 font-medium">
+                      Found {filteredOrders.length} order{filteredOrders.length === 1 ? '' : 's'}
+                    </span>
+                  </>
+                )}
               </div>
             )}
           </div>
         </motion.div>
 
         {/* Orders List */}
-        <div className="h-[calc(100vh-300px)] overflow-y-auto">
+        <div className="pb-8">
           {filteredOrders.length === 0 ? (
-            <div className="bg-white p-12 rounded-2xl shadow-lg text-center">
-              <div className="text-6xl mb-4">🔍</div>
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                {searchId ? 'No matching orders found' : 'No orders found'}
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-white rounded-xl p-12 md:p-16 text-center border border-gray-200"
+            >
+              <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+                {searchId ? (
+                  <Search className="w-10 h-10 text-gray-400" />
+                ) : (
+                  <ShoppingBag className="w-10 h-10 text-gray-400" />
+                )}
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">
+                {searchId ? 'No matching orders' : 'No orders'}
               </h3>
-              <p className="text-gray-500">
+              <p className="text-gray-600 text-sm mb-6 max-w-md mx-auto">
                 {searchId 
-                  ? `No orders found matching "${searchId}". Try a different search term.`
+                  ? `No orders found matching "${searchId}". Try a different search.`
                   : selectedTab === 'pending' 
-                    ? 'No pending orders at the moment.' 
-                    : 'No delivered orders yet.'
+                    ? 'No active orders at the moment. New orders will appear here.' 
+                    : 'No completed orders yet. Delivered orders will appear here.'
                 }
               </p>
               {searchId && (
                 <button
                   onClick={clearSearch}
-                  className="mt-4 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
                 >
+                  <X className="w-4 h-4" />
                   Clear Search
                 </button>
               )}
-            </div>
+            </motion.div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {filteredOrders.map((order, index) => (
                 <motion.div
                   key={order.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="bg-white rounded-2xl shadow-lg w-full"
+                  transition={{ delay: Math.min(index * 0.05, 0.3) }}
+                  className="bg-white rounded-xl border border-gray-200 hover:shadow-lg transition-shadow overflow-hidden"
                 >
-                  {/* Image Carousel - Updated to square ratio */}
-                  <div className="relative aspect-square bg-gray-100 rounded-t-2xl overflow-hidden">
-                    <div className="relative w-full h-full overflow-hidden">
-                      <div className="flex snap-x snap-mandatory overflow-x-auto scrollbar-hide">
+                  {/* Image Carousel */}
+                  <div className="relative h-48 bg-gray-100 overflow-hidden">
+                    <div className="relative w-full h-full">
+                      <div className="flex snap-x snap-mandatory overflow-x-auto scrollbar-hide h-full">
                         {order.items.map((item, idx) => {
                           const menuItem = menuItems.find(m => m.name === item.name);
                           
@@ -371,37 +477,42 @@ export default function BaristaDashboardPage() {
                             >
                               {menuItem?.image ? (
                                 <>
-                                  <img
-                                    src={menuItem.image}
-                                    alt={item.name}
-                                    className="w-full h-full object-cover"
-                                  />
-                                  {/* Updated Item Info Overlay */}
-                                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-8 pb-4 px-4">
-                                    <div className="flex flex-col gap-2">
-                                      <div className="flex items-center justify-between">
-                                        <h3 className="text-xl font-bold text-white leading-tight">
+                                  <div className="w-full h-full bg-gray-200">
+                                    <img
+                                      src={menuItem.image}
+                                      alt={item.name}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                  {/* Item Info Overlay */}
+                                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent pt-12 pb-3 px-4">
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex-1 min-w-0">
+                                        <h3 className="text-base font-bold text-white truncate mb-0.5">
                                           {item.name}
                                         </h3>
-                                        <span className="bg-orange-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
-                                          ×{item.quantity}
-                                        </span>
-                                      </div>
-                                      <div className="flex justify-between items-center text-white text-sm">
-                                        <span className="font-medium">
+                                        <p className="text-xs text-white/90">
                                           ₹{menuItem.price} × {item.quantity} = ₹{(menuItem.price * item.quantity).toFixed(2)}
-                                        </span>
+                                        </p>
                                       </div>
+                                      <span className="ml-3 bg-white text-gray-900 px-2.5 py-1 rounded-full text-xs font-bold shrink-0">
+                                        ×{item.quantity}
+                                      </span>
                                     </div>
                                   </div>
                                   {/* Item Counter Badge */}
-                                  <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-sm text-white px-3 py-1 rounded-full text-sm font-medium">
-                                    {idx + 1} of {order.items.length}
-                                  </div>
+                                  {order.items.length > 1 && (
+                                    <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-sm text-white px-2.5 py-1 rounded-full text-xs font-medium">
+                                      {idx + 1} / {order.items.length}
+                                    </div>
+                                  )}
                                 </>
                               ) : (
-                                <div className="flex items-center justify-center h-full">
-                                  <p className="text-gray-500">Image not available</p>
+                                <div className="flex items-center justify-center h-full bg-gray-100">
+                                  <div className="text-center">
+                                    <ShoppingBag className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+                                    <p className="text-sm text-gray-500">No image</p>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -410,79 +521,118 @@ export default function BaristaDashboardPage() {
                       </div>
 
                       {/* Progress Dots */}
-                      <div className="absolute bottom-20 inset-x-0 flex justify-center gap-2">
-                        {order.items.map((_, idx) => (
-                          <div
-                            key={idx}
-                            className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                              idx === (currentSlides[order.id] || 0)
-                                ? 'bg-white w-6'
-                                : 'bg-white/50'
-                            }`}
-                          />
-                        ))}
-                      </div>
+                      {order.items.length > 1 && (
+                        <div className="absolute bottom-16 inset-x-0 flex justify-center gap-1.5">
+                          {order.items.map((_, idx) => (
+                            <div
+                              key={idx}
+                              className={`h-1.5 rounded-full transition-all duration-300 ${
+                                idx === (currentSlides[order.id] || 0)
+                                  ? 'bg-white w-6'
+                                  : 'bg-white/40 w-1.5'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   {/* Order Details */}
-                  <div className="p-6">
-                    <div className="flex justify-between items-start mb-4">
-                      <div>
-                        <h3 className="text-xl font-bold text-gray-800">Order #{order.id}</h3>
-                        <p className="text-gray-600">{order.customerName}</p>
-                        <p className="text-sm text-gray-500">{order.time}</p>
+                  <div className="p-5">
+                    {/* Order Header */}
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="text-lg font-bold text-gray-900">Order #{order.id}</h3>
+                          <div className={`px-2.5 py-1 rounded-md text-xs font-semibold ${
+                            order.status === 'payment_verification_pending' ? 'bg-orange-100 text-orange-700 border border-orange-200' :
+                            order.status === 'pending' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
+                            order.status === 'ready' ? 'bg-purple-100 text-purple-700 border border-purple-200' :
+                            'bg-green-100 text-green-700 border border-green-200'
+                          }`}>
+                            {order.status === 'payment_verification_pending' ? 'TO VERIFY' :
+                             order.status === 'pending' ? 'PREPARING' :
+                             order.status === 'ready' ? 'READY' : 'DELIVERED'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm text-gray-600 mb-1">
+                          <User className="w-4 h-4" />
+                          <span className="font-medium">{order.customerName}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                          <Clock className="w-4 h-4" />
+                          <span>{order.time}</span>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Updated Order Summary */}
-                    <div className="bg-orange-50 rounded-xl p-4 mb-4">
-                      <h4 className="font-semibold text-orange-900 mb-3">Order Summary</h4>
+                    {/* Order Items */}
+                    <div className="bg-gray-50 rounded-lg p-4 mb-4 border border-gray-100">
+                      <h4 className="font-semibold text-gray-900 mb-3 text-sm flex items-center gap-2">
+                        <ShoppingBag className="w-4 h-4" />
+                        Order Items
+                      </h4>
                       <div className="space-y-2">
                         {order.items.map((item, idx) => {
                           const menuItem = menuItems.find(m => m.name === item.name);
                           const itemTotal = (menuItem?.price || 0) * item.quantity;
                           return (
-                            <div key={idx} className="flex justify-between text-sm items-center">
-                              <div className="flex items-center gap-2">
-                                <span className="text-gray-800 font-medium">{item.name}</span>
-                                <span className="text-orange-600 font-medium">×{item.quantity}</span>
+                            <div key={idx} className="flex items-center justify-between py-2 border-b border-gray-200 last:border-0">
+                              <div className="flex-1">
+                                <p className="text-sm font-medium text-gray-900">{item.name}</p>
+                                <p className="text-xs text-gray-500">₹{menuItem?.price} × {item.quantity}</p>
                               </div>
-                              <div className="text-right text-gray-900">
-                                <span className="font-medium">₹{menuItem?.price} × {item.quantity} = </span>
-                                <span className="font-bold">₹{itemTotal.toFixed(2)}</span>
+                              <div className="text-right">
+                                <p className="text-sm font-bold text-gray-900">₹{itemTotal.toFixed(2)}</p>
                               </div>
                             </div>
                           );
                         })}
-                        <div className="border-t-2 border-orange-200 mt-4 pt-4 flex justify-between items-center">
-                          <span className="font-bold text-orange-900">Total Amount</span>
-                          <span className="text-xl font-bold text-orange-600">
-                            ₹{order.items.reduce((total, item) => {
-                              const menuItem = menuItems.find(m => m.name === item.name);
-                              return total + (menuItem?.price || 0) * item.quantity;
-                            }, 0).toFixed(2)}
-                          </span>
-                        </div>
+                      </div>
+                      
+                      {/* Total */}
+                      <div className="mt-3 pt-3 border-t-2 border-gray-200 flex justify-between items-center">
+                        <span className="font-bold text-gray-900">Total</span>
+                        <span className="text-xl font-bold text-blue-600">
+                          ₹{order.items.reduce((total, item) => {
+                            const menuItem = menuItems.find(m => m.name === item.name);
+                            return total + (menuItem?.price || 0) * item.quantity;
+                          }, 0).toFixed(2)}
+                        </span>
                       </div>
                     </div>
 
-                    {/* Status Button */}
+                    {/* Action Button */}
                     {selectedTab === 'pending' && order.status !== 'delivered' && (
-                      <div className="mt-4">
+                      <div>
                         {(() => {
                           const config = getButtonConfig(order.status);
                           if (!config) return null;
+                          
+                          const buttonStyles = {
+                            'payment_verification_pending': 'bg-green-600 hover:bg-green-700',
+                            'pending': 'bg-blue-600 hover:bg-blue-700',
+                            'ready': 'bg-purple-600 hover:bg-purple-700'
+                          };
+                          
                           return (
                             <button
                               onClick={() => updateOrderStatus(order.id, config.nextStatus)}
-                              className={`${config.className} w-full text-white py-3 rounded-xl transition-colors flex items-center justify-center gap-2 font-semibold`}
+                              className={`${buttonStyles[order.status]} w-full text-white py-3 rounded-lg transition-colors flex items-center justify-center gap-2 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed`}
                               disabled={loadingOrderId === order.id}
                             >
-                              {loadingOrderId === order.id && (
-                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                              {loadingOrderId === order.id ? (
+                                <>
+                                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                  <span>Processing...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <span>{config.text}</span>
+                                  <ArrowRight className="w-4 h-4" />
+                                </>
                               )}
-                              {config.text}
                             </button>
                           );
                         })()}
@@ -495,18 +645,23 @@ export default function BaristaDashboardPage() {
           )}
         </div>
 
-        {/* Fun Quote for Staff */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="text-center mt-12 p-8 bg-white/50 rounded-2xl"
-        >
-          <p className="text-xl italic text-orange-800 mb-2">
-            &ldquo;We were on a break... from serving amazing coffee!&rdquo;
-          </p>
-          <p className="text-orange-600 font-medium">Keep up the great work! ☕</p>
-        </motion.div>
+        {/* Footer Message */}
+        {filteredOrders.length > 0 && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="text-center mt-8"
+          >
+            <div className="bg-white rounded-xl p-6 border border-gray-200">
+              <div className="flex items-center justify-center gap-3 mb-2">
+                <Coffee className="w-5 h-5 text-blue-600" />
+                <p className="text-gray-900 font-medium">Keep up the great work!</p>
+              </div>
+              <p className="text-sm text-gray-500">Total orders: {orders.length}</p>
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   );

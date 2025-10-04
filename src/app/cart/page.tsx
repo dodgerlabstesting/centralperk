@@ -81,19 +81,25 @@ export default function CartPage() {
 
   if (state.items.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 flex items-center justify-center px-4">
-        <div className="text-center bg-white rounded-2xl p-8 shadow-lg max-w-sm w-full">
+      <div className="min-h-screen flex items-center justify-center px-4 bg-white">
+        <div className="text-center max-w-sm w-full">
           <div className="mb-6 flex justify-center">
-            <ShoppingCart className="w-16 h-16 text-[#f9105e]" />
+            <div className="w-32 h-32 bg-gray-100 rounded-3xl flex items-center justify-center">
+              <div className="relative">
+                <ShoppingCart className="w-16 h-16 text-gray-400" strokeWidth={1.5} />
+                <div className="absolute -top-1 -right-1 w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                  <Plus className="w-5 h-5 text-gray-500" strokeWidth={2.5} />
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="text-6xl mb-6"></div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Your cart is empty</h2>
-          <p className="text-gray-600 mb-6 text-sm">
-            Looks like you haven&apos;t added anything to your cart yet. How about some coffee?
+          <h2 className="text-xl font-bold text-gray-900 mb-2">Your cart is empty</h2>
+          <p className="text-gray-500 mb-8 text-sm">
+            Add items to get started
           </p>
           <Link href="/menu">
-            <button className="w-full bg-[#f9105e] hover:bg-[#e00951] text-white py-3 rounded-xl font-semibold shadow-[1px_1px_0_#f9105e] transition-all duration-300 active:scale-95">
-              Browse Menu
+            <button className="w-full bg-[#1e242e] hover:bg-[#2a3139] text-white py-4 rounded-2xl font-semibold transition-all duration-200 active:scale-95">
+              Browse Products
             </button>
           </Link>
         </div>
