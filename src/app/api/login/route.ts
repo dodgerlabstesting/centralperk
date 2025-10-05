@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import { createAuthToken, createSecureCookie } from '@/lib/auth-check';
 import { 
   sanitizeInput, 
@@ -47,11 +48,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     // Debug: log raw incoming credentials (mask password) to verify client payload
     try {
-      console.log('RAW LOGIN PAYLOAD:', { usernameOrEmail: body.usernameOrEmail, password: body.password });
+      console.log('RAW LOGIN PAYLOAD:', { usernameOrEmail: body.usernameOrEmail, password: body.password ? '*****' : '' });
     } catch (e) {
       // ignore logging errors
     }
     const { usernameOrEmail, password } = body;
+    const rawPassword = String(password || '');
 
     // Input validation
     if (!usernameOrEmail || !password) {
@@ -84,13 +86,11 @@ export async function POST(req: NextRequest) {
       ));
     }
 
-    // Now sanitize the input
-    const sanitizedBody = sanitizeInput(body);
-    const sanitizedUsernameOrEmail = sanitizedBody.usernameOrEmail;
-    const sanitizedPassword = sanitizedBody.password;
+    // Sanitize only username/email (do NOT alter password characters)
+    const sanitizedUsernameOrEmail = sanitizeInput(usernameOrEmail);
 
-    // Check for injection patterns on sanitized input
-    if (detectInjectionPatterns(sanitizedUsernameOrEmail) || detectInjectionPatterns(sanitizedPassword)) {
+    // Check for injection patterns on sanitized username only
+    if (detectInjectionPatterns(sanitizedUsernameOrEmail)) {
       logSecurityEvent('INJECTION_ATTEMPT', req, { field: 'login_credentials' });
       return addSecurityHeaders(NextResponse.json(
         { success: false, message: 'Invalid characters detected' },
@@ -105,20 +105,12 @@ export async function POST(req: NextRequest) {
       return createRateLimitResponse(loginCheck.resetTime || Date.now() + 900000);
     }
 
-    // Password length validation
-    if (sanitizedPassword.length < 6 || sanitizedPassword.length > 128) {
-      return addSecurityHeaders(NextResponse.json(
-        { success: false, message: 'Invalid password length' },
-        { status: 400 }
-      ));
-    }
-
     const client = await clientPromise;
     const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
 
     // Create safe query using sanitized input
-    // For emails we must preserve dots (.) — sanitize only dangerous chars like '$'
-    let searchKey = sanitizedUsernameOrEmail;
+  // For emails we must preserve dots (.) — sanitize only dangerous chars like '$'
+  let searchKey = sanitizedUsernameOrEmail;
     if (isEmail) {
       // Use the raw input for email search but normalize: trim, lowercase, remove only $ chars and cap length
       searchKey = String(usernameOrEmail).trim().toLowerCase().replace(/\$/g, '').substring(0, 254);
@@ -163,17 +155,41 @@ export async function POST(req: NextRequest) {
       ));
     }
 
-    // Log username, entered password, and encrypted entered password
-    const encryptedEnteredPassword = await bcrypt.hash(sanitizedPassword, 10);
+    // Log username and encrypted entered password (do NOT log plaintext password)
+    const encryptedEnteredPassword = await bcrypt.hash(rawPassword, 10);
     console.log('Login attempt details:', {
       username: sanitizedUsernameOrEmail,
-      enteredPassword: sanitizedPassword,
       encryptedEnteredPassword: encryptedEnteredPassword,
       storedHash: user.password
     });
 
-    // Verify password using bcrypt
-    const isValidPassword = await bcrypt.compare(sanitizedPassword, user.password);
+  // Verify password - support both bcrypt and legacy SHA-256 hex stored hashes
+  console.log('Comparing passwords (method detection) - storedHash:', user.password);
+    let isValidPassword = false;
+    const storedHash = String(user.password || '');
+
+    try {
+      if (storedHash.startsWith('$2')) {
+        // bcrypt hash
+        isValidPassword = await bcrypt.compare(rawPassword, storedHash);
+      } else if (/^[a-f0-9]{64}$/i.test(storedHash)) {
+        // SHA-256 hex
+        const hashed = crypto.createHash('sha256').update(rawPassword).digest('hex');
+        const a = Buffer.from(hashed, 'hex');
+        const b = Buffer.from(storedHash.toLowerCase(), 'hex');
+        if (a.length === b.length) {
+          isValidPassword = crypto.timingSafeEqual(a, b);
+        } else {
+          isValidPassword = false;
+        }
+      } else {
+        // Fallback try bcrypt compare
+        isValidPassword = await bcrypt.compare(rawPassword, storedHash);
+      }
+    } catch (err) {
+      console.error('Password verification error:', err);
+      isValidPassword = false;
+    }
     
     if (!isValidPassword) {
       logSecurityEvent('FAILED_LOGIN_ATTEMPT', req, { usernameOrEmail: sanitizedUsernameOrEmail, reason: 'invalid_password' });

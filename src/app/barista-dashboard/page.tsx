@@ -70,8 +70,17 @@ export default function BaristaDashboardPage() {
       const data = await res.json();
       if (data.success && data.role === 'barista') {
         setAuthorized(true);
-        // Initial fetch
-        const ordersRes = await fetch('/api/get-orders');
+        // Initial fetch: load menu first so item images are available
+        try {
+          const menuRes = await fetch('/api/menu');
+          const menuData = await menuRes.json();
+          setMenuItems(menuData.items || []);
+        } catch (err) {
+          console.error('Failed to fetch menu for barista dashboard initial load', err);
+        }
+
+        // Barista-specific orders endpoint
+        const ordersRes = await fetch('/api/get-barista-orders');
         const ordersData = await ordersRes.json();
         const initialOrders = ordersData.orders || [];
         if (mounted) {
