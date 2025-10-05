@@ -30,6 +30,7 @@ interface MenuItem {
   image: string;
   available: boolean;
   tags: string[];
+  foodType?: 'veg' | 'non-veg' | 'egg'; // Food type indicator
 }
 
 

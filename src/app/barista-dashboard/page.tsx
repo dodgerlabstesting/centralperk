@@ -21,6 +21,7 @@ import {
 interface OrderItem {
   name: string;
   quantity: number;
+  foodType?: 'veg' | 'non-veg' | 'egg';
 }
 interface Order {
   id: string;
@@ -477,12 +478,22 @@ export default function BaristaDashboardPage() {
                             >
                               {menuItem?.image ? (
                                 <>
-                                  <div className="w-full h-full bg-gray-200">
+                                  <div className="w-full h-full bg-gray-200 relative">
                                     <img
                                       src={menuItem.image}
                                       alt={item.name}
                                       className="w-full h-full object-cover"
                                     />
+                                    {/* Food Type Icon */}
+                                    {item.foodType && (
+                                      <div className="absolute top-3 left-3 w-6 h-6 bg-white rounded-sm shadow-md p-1">
+                                        <img
+                                          src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                                          alt={item.foodType}
+                                          className="w-full h-full object-contain"
+                                        />
+                                      </div>
+                                    )}
                                   </div>
                                   {/* Item Info Overlay */}
                                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent pt-12 pb-3 px-4">
@@ -579,9 +590,18 @@ export default function BaristaDashboardPage() {
                           const itemTotal = (menuItem?.price || 0) * item.quantity;
                           return (
                             <div key={idx} className="flex items-center justify-between py-2 border-b border-gray-200 last:border-0">
-                              <div className="flex-1">
-                                <p className="text-sm font-medium text-gray-900">{item.name}</p>
-                                <p className="text-xs text-gray-500">₹{menuItem?.price} × {item.quantity}</p>
+                              <div className="flex-1 flex items-center gap-2">
+                                {item.foodType && (
+                                  <img
+                                    src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                                    alt={item.foodType}
+                                    className="w-4 h-4 object-contain shrink-0"
+                                  />
+                                )}
+                                <div>
+                                  <p className="text-sm font-medium text-gray-900">{item.name}</p>
+                                  <p className="text-xs text-gray-500">₹{menuItem?.price} × {item.quantity}</p>
+                                </div>
                               </div>
                               <div className="text-right">
                                 <p className="text-sm font-bold text-gray-900">₹{itemTotal.toFixed(2)}</p>

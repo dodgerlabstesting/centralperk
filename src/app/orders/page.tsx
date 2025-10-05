@@ -8,13 +8,14 @@ import Navbar from '../../components/Navbar';
 interface OrderItem {
   name: string;
   quantity: number;
+  foodType?: 'veg' | 'non-veg' | 'egg';
 }
 
 interface Order {
   _id: string;
   customerName: string;
   phno: string;
-  email: string;
+  email?: string;
   items: OrderItem[];
   total: number;
   id: string;
@@ -67,10 +68,10 @@ export default function OrdersPage() {
     const fetchOrders = async () => {
       setIsLoading(true);
       setError(null);
-      const userEmail = localStorage.getItem('userEmail');
+      const userPhone = localStorage.getItem('userPhno');
       
-      if (!userEmail) {
-        router.replace('/verify');
+      if (!userPhone) {
+        router.replace('/phone-login');
         return;
       }
 
@@ -78,8 +79,8 @@ export default function OrdersPage() {
         const response = await fetch('/api/get-orders');
         if (!response.ok) throw new Error('Failed to fetch orders');
         const data = await response.json();
-        // Filter orders for current user
-        const userOrders = data.orders.filter((order: Order) => order.email === userEmail);
+        // Filter orders for current user by phone number
+        const userOrders = data.orders.filter((order: Order) => order.phno === userPhone);
         setOrders(userOrders);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load orders');
@@ -215,7 +216,16 @@ export default function OrdersPage() {
                       <div className="space-y-1">
                         {order.items.map((item, idx) => (
                           <div key={idx} className="flex justify-between items-center text-sm">
-                            <span className="text-gray-700">{item.name}</span>
+                            <div className="flex items-center gap-2">
+                              {item.foodType && (
+                                <img
+                                  src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                                  alt={item.foodType}
+                                  className="w-4 h-4 object-contain"
+                                />
+                              )}
+                              <span className="text-gray-700">{item.name}</span>
+                            </div>
                             <span className="bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full text-xs font-medium">
                               x{item.quantity}
                             </span>

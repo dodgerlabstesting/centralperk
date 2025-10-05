@@ -11,7 +11,6 @@ export default function PhoneLoginPage() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [step, setStep] = useState<'phone' | 'otp' | 'details'>('phone');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -40,14 +39,13 @@ export default function PhoneLoginPage() {
 
         // Check for existing user data in localStorage
         const existingUserData = getExistingUserData();
-        if (existingUserData && existingUserData.name && existingUserData.phone && existingUserData.email) {
+        if (existingUserData && existingUserData.name && existingUserData.phone) {
           console.log('Found existing user data, redirecting to menu');
           
           // Restore auth state
           const userData = {
             phoneNumber: `+91${existingUserData.phone}`,
             uid: `phone_${existingUserData.phone}`,
-            email: existingUserData.email,
             displayName: existingUserData.name
           };
           
@@ -273,25 +271,46 @@ export default function PhoneLoginPage() {
       const user = result.user;
       console.log('OTP verified successfully:', user);
 
-      // Check if this is a returning user
-      const existingUserData = getExistingUserData();
+      // Check if user exists in database
       const phoneWithoutCountryCode = phoneNumber.replace(/^\+91/, '');
       
-      if (existingUserData && existingUserData.phone === phoneWithoutCountryCode) {
-        // Returning user - skip details collection and go directly to menu
-        console.log('Returning user detected, skipping details collection');
-        
-        const userData = {
-          phoneNumber: `+91${phoneWithoutCountryCode}`,
-          uid: user.uid,
-          email: existingUserData.email,
-          displayName: existingUserData.name
-        };
-        
-        saveAuthState(userData, 'customer');
-        router.push('/menu');
-      } else {
-        // New user - collect details
+      try {
+        const checkUserResponse = await fetch('/api/check-customer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: phoneWithoutCountryCode })
+        });
+
+        const checkUserResult = await checkUserResponse.json();
+
+        if (checkUserResult.success && checkUserResult.exists) {
+          // User exists, log them in directly
+          const userName = checkUserResult.name;
+          console.log('Existing user detected:', userName);
+          
+          // Save to localStorage
+          localStorage.setItem('userName', userName);
+          localStorage.setItem('userPhno', phoneWithoutCountryCode);
+
+          // Save auth state
+          const userData = {
+            phoneNumber: `+91${phoneWithoutCountryCode}`,
+            uid: user.uid,
+            displayName: userName
+          };
+          
+          saveAuthState(userData, 'customer');
+
+          // Redirect to menu
+          router.push('/menu');
+        } else {
+          // New user, ask for name
+          console.log('New user, requesting details');
+          setStep('details');
+        }
+      } catch (apiError) {
+        console.error('Error checking user:', apiError);
+        // If API fails, proceed to registration
         setStep('details');
       }
     } catch (err: any) {
@@ -311,35 +330,55 @@ export default function PhoneLoginPage() {
     }
   };
 
-  const handleCompleteRegistration = () => {
-    if (
-      !name.trim() ||
-      !email.trim() ||
-      !/^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/.test(email)
-    ) {
-      setError('Please enter a valid name and email address');
+  const handleCompleteRegistration = async () => {
+    if (!name.trim() || name.trim().length < 2) {
+      setError('Please enter a valid name (at least 2 characters)');
       return;
     }
 
+    setLoading(true);
     setError('');
 
-    // Save user info to localStorage
-    localStorage.setItem('userName', name.trim());
-    localStorage.setItem('userPhno', phoneNumber);
-    localStorage.setItem('userEmail', email.trim());
+    try {
+      // Register customer in database
+      const response = await fetch('/api/register-customer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phoneNumber
+        })
+      });
 
-    // Save auth state with customer role
-    const userData = {
-      phoneNumber: `+91${phoneNumber}`,
-      uid: `phone_${phoneNumber}`,
-      email: email.trim(),
-      displayName: name.trim()
-    };
-    
-    saveAuthState(userData, 'customer');
+      const result = await response.json();
 
-    // Redirect to menu
-    router.push('/menu');
+      if (!result.success) {
+        setError(result.message || 'Registration failed. Please try again.');
+        setLoading(false);
+        return;
+      }
+
+      // Save user info to localStorage
+      localStorage.setItem('userName', name.trim());
+      localStorage.setItem('userPhno', phoneNumber);
+
+      // Save auth state with customer role
+      const userData = {
+        phoneNumber: `+91${phoneNumber}`,
+        uid: `phone_${phoneNumber}`,
+        displayName: name.trim()
+      };
+      
+      saveAuthState(userData, 'customer');
+
+      // Redirect to menu
+      router.push('/menu');
+    } catch (error) {
+      console.error('Registration error:', error);
+      setError('An error occurred during registration. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent, action: () => void) => {
@@ -449,7 +488,7 @@ export default function PhoneLoginPage() {
             {/* Title */}
             {step === 'phone' && (
               <div className="text-center mt-8 px-6">
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
                   Food Delivered in <span className="text-[#7e0bb1]">20 mins</span>
                 </h1>
               </div>
@@ -510,7 +549,7 @@ export default function PhoneLoginPage() {
           <div className="space-y-8 max-w-md mx-auto">
             <div className="text-left px-2">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">OTP Verification</h2>
-              <p className="text-base text-gray-600">
+              <p className="text-sm text-gray-600">
                 OTP has been sent to <span className="font-semibold text-gray-900">+91 {phoneNumber}</span>
               </p>
             </div>
@@ -530,7 +569,7 @@ export default function PhoneLoginPage() {
                   onKeyDown={(e) => handleOtpKeyDown(index, e)}
                   onPaste={index === 0 ? handleOtpPaste : undefined}
                   className={`
-                    w-[50px] h-[60px] sm:w-[54px] sm:h-[64px]
+                    w-[46px] h-[58px] sm:w-[52px] sm:h-[64px]
                     text-2xl font-bold text-center 
                     border-2 rounded-xl
                     transition-all duration-200
@@ -586,13 +625,7 @@ export default function PhoneLoginPage() {
                 placeholder="Your Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base focus-visible:ring-2 focus-visible:ring-[#7e0bb1] focus-visible:border-[#7e0bb1] shadow-sm"
-              />
-              <Input
-                type="email"
-                placeholder="Email Address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onKeyPress={(e) => handleKeyPress(e, handleCompleteRegistration)}
                 className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base focus-visible:ring-2 focus-visible:ring-[#7e0bb1] focus-visible:border-[#7e0bb1] shadow-sm"
               />
             </div>
@@ -605,7 +638,7 @@ export default function PhoneLoginPage() {
 
             <Button
               onClick={handleCompleteRegistration}
-              disabled={loading || !name.trim() || !email.trim()}
+              disabled={loading || !name.trim()}
               className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-2xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
             >
               {loading ? (

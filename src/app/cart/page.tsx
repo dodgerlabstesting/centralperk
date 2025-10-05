@@ -34,7 +34,6 @@ export default function CartPage() {
     // Get user info from localStorage
     const customerName = typeof window !== 'undefined' ? localStorage.getItem('userName') || '' : '';
     const phno = typeof window !== 'undefined' ? localStorage.getItem('userPhno') || '' : '';
-    const email = typeof window !== 'undefined' ? localStorage.getItem('userEmail') || '' : '';
 
     // Prepare order items with quantity
     const items = state.items.map(item => ({
@@ -46,7 +45,6 @@ export default function CartPage() {
     const order = {
       customerName,
       phno,
-      email,
       items,
       total: state.total,
       // id, status, timestamp will be set by the API
@@ -67,7 +65,6 @@ export default function CartPage() {
           billId: data.id,
           customerName,
           phno,
-          email,
           items,
           total: state.total,
         }));
@@ -137,12 +134,22 @@ export default function CartPage() {
 
               return (
                 <div key={item.id} className="flex items-center space-x-3 bg-white rounded-2xl p-3 border border-gray-100 shadow-sm">
-                  <div className="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden">
+                  <div className="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden relative">
                     <img
                       src={item.image}
                       alt={item.name}
                       className="w-full h-full object-cover"
                     />
+                    {/* Food Type Icon */}
+                    {item.foodType && (
+                      <div className="absolute top-1 right-1 w-4 h-4 bg-white rounded-sm shadow-sm p-0.5">
+                        <img
+                          src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                          alt={item.foodType}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex-1 min-w-0">

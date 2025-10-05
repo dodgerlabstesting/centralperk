@@ -188,7 +188,8 @@ export default function MenuEditorPage() {
       category: categories.length > 0 ? categories[0].id : '',
       image: '',
       available: true,
-      tags: []
+      tags: [],
+      foodType: 'veg' // Default to veg
     };
     setEditingItem(newItem);
     setEditForm(newItem);
@@ -256,11 +257,17 @@ export default function MenuEditorPage() {
       return;
     }
 
+    if (!editForm.foodType) {
+      alert('Please select a food type (Veg/Non-Veg/Egg)');
+      return;
+    }
+
     const itemData = {
       ...editForm,
       id: editForm.id || Date.now().toString(),
       available: editForm.available ?? true,
-      tags: editForm.tags || []
+      tags: editForm.tags || [],
+      foodType: editForm.foodType || 'veg'
     };
 
     try {
@@ -575,6 +582,17 @@ export default function MenuEditorPage() {
                   fill
                   className="object-cover"
                 />
+                {/* Food Type Icon */}
+                {item.foodType && (
+                  <div className="absolute top-2 left-2 w-6 h-6 bg-white rounded-sm shadow-md p-1">
+                    <Image
+                      src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                      alt={item.foodType}
+                      fill
+                      className="object-contain"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="p-4">
@@ -910,6 +928,57 @@ export default function MenuEditorPage() {
                     className="mt-1.5 w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-colors"
                   />
                 </label>
+
+                {/* Food Type Selector */}
+                <div className="space-y-2">
+                  <span className="text-sm font-medium text-gray-700">Food Type *</span>
+                  <div className="grid grid-cols-3 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setEditForm(prev => ({ ...prev, foodType: 'veg' }))}
+                      className={`flex flex-col items-center justify-center py-3 px-2 rounded-lg border-2 transition-all ${
+                        editForm.foodType === 'veg'
+                          ? 'border-green-500 bg-green-50 shadow-md'
+                          : 'border-gray-200 bg-white hover:border-green-300'
+                      }`}
+                    >
+                      <div className="w-6 h-6 mb-1.5 relative">
+                        <Image src="/veg.png" alt="Veg" fill className="object-contain" />
+                      </div>
+                      <span className="text-xs font-medium text-gray-700">Veg</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditForm(prev => ({ ...prev, foodType: 'non-veg' }))}
+                      className={`flex flex-col items-center justify-center py-3 px-2 rounded-lg border-2 transition-all ${
+                        editForm.foodType === 'non-veg'
+                          ? 'border-red-500 bg-red-50 shadow-md'
+                          : 'border-gray-200 bg-white hover:border-red-300'
+                      }`}
+                    >
+                      <div className="w-6 h-6 mb-1.5 relative">
+                        <Image src="/nonveg.png" alt="Non-Veg" fill className="object-contain" />
+                      </div>
+                      <span className="text-xs font-medium text-gray-700">Non-Veg</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditForm(prev => ({ ...prev, foodType: 'egg' }))}
+                      className={`flex flex-col items-center justify-center py-3 px-2 rounded-lg border-2 transition-all ${
+                        editForm.foodType === 'egg'
+                          ? 'border-yellow-500 bg-yellow-50 shadow-md'
+                          : 'border-gray-200 bg-white hover:border-yellow-300'
+                      }`}
+                    >
+                      <div className="w-6 h-6 mb-1.5 relative">
+                        <Image src="/egg.png" alt="Egg" fill className="object-contain" />
+                      </div>
+                      <span className="text-xs font-medium text-gray-700">Egg</span>
+                    </button>
+                  </div>
+                </div>
 
                 <div className="flex items-center justify-between py-4 px-4 bg-gray-50 rounded-lg border border-gray-200">
                   <div>

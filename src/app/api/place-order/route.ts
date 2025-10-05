@@ -3,7 +3,6 @@ import clientPromise, { safeInsertOne } from '@/lib/mongodb';
 import { checkAuth } from '@/lib/auth-check';
 import {
   sanitizeInput,
-  isValidEmail,
   isValidPhone,
   createRateLimiter,
   createRateLimitResponse,
@@ -41,7 +40,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const sanitizedBody = sanitizeInput(body);
 
-    const { customerName, email, phno, items, totalAmount } = sanitizedBody;
+    const { customerName, phno, items, totalAmount } = sanitizedBody;
 
     // Validation
     const errors: string[] = [];
@@ -54,16 +53,6 @@ export async function POST(req: NextRequest) {
     } else if (detectInjectionPatterns(customerName)) {
       logSecurityEvent('INJECTION_ATTEMPT_ORDER_NAME', req, { customerName });
       errors.push('Invalid characters in customer name');
-    }
-
-    // Email
-    if (!email || typeof email !== 'string' || !isValidEmail(email)) {
-      errors.push('Please enter a valid email address');
-    } else if (email.length > 254) {
-      errors.push('Email address is too long');
-    } else if (detectInjectionPatterns(email)) {
-      logSecurityEvent('INJECTION_ATTEMPT_ORDER_EMAIL', req, { email });
-      errors.push('Invalid characters in email');
     }
 
     // Phone
@@ -131,6 +120,7 @@ export async function POST(req: NextRequest) {
         price: Math.round(price * 100) / 100,
         quantity,
         category: item.category ? String(item.category).trim() : undefined,
+        foodType: item.foodType && ['veg', 'non-veg', 'egg'].includes(item.foodType) ? item.foodType : undefined,
         total: price * quantity,
       };
     });
@@ -157,7 +147,6 @@ export async function POST(req: NextRequest) {
       date: kolkataDate,
       customerName: customerName.trim(),
       phno: phno.trim(),
-      email: email.trim().toLowerCase(),
       items: validatedItems,
       total: calculatedTotal,
       createdAt: new Date(),
@@ -177,7 +166,7 @@ export async function POST(req: NextRequest) {
 
     logSecurityEvent('ORDER_PLACED_SUCCESS', req, {
       orderId,
-      customerEmail: email,
+      customerPhone: phno.substring(0, 3) + '***' + phno.substring(phno.length - 2),
       totalAmount: calculatedTotal,
       itemCount: items.length,
     });

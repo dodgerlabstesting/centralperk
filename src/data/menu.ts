@@ -7,6 +7,7 @@ export interface MenuItem {
   image: string;
   available: boolean;
   tags?: string[];
+  foodType?: 'veg' | 'non-veg' | 'egg';
 }
 
 export interface MenuCategory {

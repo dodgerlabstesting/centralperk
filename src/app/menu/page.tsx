@@ -59,7 +59,6 @@ export default function MenuPage() {
       // Clear user data from localStorage
       localStorage.removeItem('userName');
       localStorage.removeItem('userPhno');
-      localStorage.removeItem('userEmail');
       localStorage.removeItem('authData');
 
       // Clear auth cookie
@@ -231,6 +230,17 @@ export default function MenuPage() {
                       className="object-cover rounded-lg"
                       sizes="164px"
                     />
+                    {/* Food Type Icon */}
+                    {item.foodType && (
+                      <div className="absolute top-2 right-2 w-5 h-5 bg-white rounded-sm shadow-md p-0.5">
+                        <Image
+                          src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                          alt={item.foodType}
+                          fill
+                          className="object-contain"
+                        />
+                      </div>
+                    )}
                     {!item.available || menuStatus === 'closed' ? null : (
                       <div className="absolute bottom-2 right-2">
                         {quantity > 0 ? (
@@ -367,6 +377,17 @@ export default function MenuPage() {
                       className="object-cover rounded-lg"
                       sizes="164px"
                     />
+                    {/* Food Type Icon */}
+                    {item.foodType && (
+                      <div className="absolute top-2 right-2 w-5 h-5 bg-white rounded-sm shadow-md p-0.5">
+                        <Image
+                          src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                          alt={item.foodType}
+                          fill
+                          className="object-contain"
+                        />
+                      </div>
+                    )}
                     {!item.available || isDisabled ? null : (
                       <div className="absolute bottom-2 right-2">
                         {quantity > 0 ? (
