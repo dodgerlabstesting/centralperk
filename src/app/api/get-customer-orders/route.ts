@@ -58,7 +58,6 @@ export async function GET(req: NextRequest) {
     });
 
     if (!result.success) {
-      console.error('Failed to retrieve customer orders:', result.error);
       logSecurityEvent('GET_CUSTOMER_ORDERS_DATABASE_ERROR', req, { 
         error: result.error
       });
@@ -80,7 +79,6 @@ export async function GET(req: NextRequest) {
     }));
 
   } catch (error) {
-    console.error('Error in get-customer-orders API:', error);
     logSecurityEvent('GET_CUSTOMER_ORDERS_UNEXPECTED_ERROR', req, { 
       error: error instanceof Error ? error.message : 'Unknown error' 
     });

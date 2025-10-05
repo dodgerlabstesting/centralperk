@@ -211,8 +211,4 @@ export function logSecurityEvent(type: string, req: NextRequest, details: any = 
     details
   };
   
-  console.warn('SECURITY EVENT:', JSON.stringify(event, null, 2));
-  
-  // In production, you might want to send this to a logging service
-  // like Azure Application Insights, Splunk, or ELK stack
 }

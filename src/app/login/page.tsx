@@ -7,6 +7,7 @@ function LoginContent() {
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -29,25 +30,64 @@ function LoginContent() {
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    setIsLoading(true);
     
-    const res = await fetch('/api/login', {
-      method: 'POST',
-      body: JSON.stringify({ usernameOrEmail, password }),
-      headers: { 'Content-Type': 'application/json' },
-    });
-    
-    const data = await res.json();
-    if (data.success) {
-      // Redirect to intended page or dashboard
-      const redirectTo = searchParams.get('from') || '/dashboard';
-      router.push(redirectTo);
-    } else {
-      setError(data.message || 'Login failed');
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        body: JSON.stringify({ usernameOrEmail, password }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      
+      const data = await res.json();
+      if (data.success) {
+        // Keep loading state while redirecting
+        const redirectTo = searchParams.get('from') || '/dashboard';
+        router.push(redirectTo);
+        // Don't set loading to false - let the redirect happen
+      } else {
+        setError(data.message || 'Login failed');
+        setIsLoading(false);
+      }
+    } catch (err) {
+      setError('An error occurred. Please try again.');
+      setIsLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen relative">
+      {/* Loading Overlay */}
+      {isLoading && (
+        <div className="fixed inset-0 bg-white/90 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="text-center">
+            <div className="relative w-24 h-24 mx-auto mb-6">
+              {/* Outer spinning ring */}
+              <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
+              <div className="absolute inset-0 border-4 border-[#7e0bb1] rounded-full border-t-transparent animate-spin"></div>
+              {/* Inner pulsing circle */}
+              <div className="absolute inset-0 m-auto w-16 h-16 bg-purple-50 rounded-full animate-pulse"></div>
+              {/* Icon */}
+              <svg 
+                className="absolute inset-0 m-auto w-10 h-10 text-[#7e0bb1]" 
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Signing You In</h3>
+            <p className="text-gray-600 text-sm">Please wait while we verify your credentials...</p>
+            <div className="flex items-center justify-center space-x-1.5 mt-4">
+              <div className="w-2 h-2 bg-[#7e0bb1] rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+              <div className="w-2 h-2 bg-[#7e0bb1] rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+              <div className="w-2 h-2 bg-[#7e0bb1] rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header Illustration */}
       <div className="relative pb-6">
         <div className="flex justify-center items-center">
@@ -81,8 +121,9 @@ function LoginContent() {
               placeholder="Enter your username or email"
               value={usernameOrEmail}
               required
+              disabled={isLoading}
               onChange={e => setUsernameOrEmail(e.target.value)}
-              className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#7e0bb1] focus:border-[#7e0bb1] transition-all shadow-sm"
+              className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#7e0bb1] focus:border-[#7e0bb1] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -95,8 +136,9 @@ function LoginContent() {
               placeholder="Enter your password"
               value={password}
               required
+              disabled={isLoading}
               onChange={e => setPassword(e.target.value)}
-              className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#7e0bb1] focus:border-[#7e0bb1] transition-all shadow-sm"
+              className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#7e0bb1] focus:border-[#7e0bb1] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -112,10 +154,21 @@ function LoginContent() {
           )}
 
           <button 
-            type="submit" 
-            className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-2xl py-4 text-lg font-semibold transition-all duration-200 shadow-md"
+            type="submit"
+            disabled={isLoading}
+            className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-2xl py-4 text-lg font-semibold transition-all duration-200 shadow-md relative overflow-hidden"
           >
-            Sign In
+            {isLoading ? (
+              <span className="flex items-center justify-center gap-2">
+                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Signing In...</span>
+              </span>
+            ) : (
+              'Sign In'
+            )}
           </button>
         </form>
 

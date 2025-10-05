@@ -42,14 +42,12 @@ export async function GET(request: NextRequest) {
         },
       });
     } catch (jwtError) {
-      console.error('JWT verification failed:', jwtError);
       return NextResponse.json(
         { success: false, message: 'Invalid token' },
         { status: 401 }
       );
     }
   } catch (error) {
-    console.error('Error checking customer auth:', error);
     return NextResponse.json(
       { success: false, message: 'Internal server error' },
       { status: 500 }

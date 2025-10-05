@@ -82,7 +82,6 @@ export default function PhoneLoginPage() {
         }
         
         setRecaptchaVerifier(verifier);
-        console.log('reCAPTCHA initialized successfully');
         
       } catch (error: any) {
         console.error('Failed to initialize reCAPTCHA (attempt ' + (retryAttempt + 1) + '):', error);
@@ -92,7 +91,6 @@ export default function PhoneLoginPage() {
         // Retry logic for mobile devices
         retryAttempt++;
         if (retryAttempt < maxRetries) {
-          console.log('Retrying reCAPTCHA initialization...');
           await new Promise(resolve => setTimeout(resolve, 1000));
           if (isMounted) {
             initRecaptcha();
@@ -122,7 +120,6 @@ export default function PhoneLoginPage() {
       if (recaptchaVerifier) {
         try {
           recaptchaVerifier.clear();
-          console.log('reCAPTCHA cleared');
         } catch (error) {
           console.log('Error clearing reCAPTCHA:', error);
         }
@@ -200,7 +197,6 @@ export default function PhoneLoginPage() {
 
     try {
       const formattedPhone = formatPhoneNumber(phoneNumber);
-      console.log('Sending OTP to:', formattedPhone);
 
       const confirmation = await sendOTP(formattedPhone, recaptchaVerifier);
       setConfirmationResult(confirmation);
@@ -248,7 +244,6 @@ export default function PhoneLoginPage() {
     try {
       const result = await confirmationResult.confirm(otpString);
       const user = result.user;
-      console.log('OTP verified successfully:', user);
 
       // Check if user exists in database
       const phoneWithoutCountryCode = phoneNumber.replace(/^\+91/, '');
@@ -265,7 +260,6 @@ export default function PhoneLoginPage() {
         if (checkUserResult.success && checkUserResult.exists) {
           // User exists, cookie is already set by the API
           const userName = checkUserResult.name;
-          console.log('Existing user detected:', userName);
           
           // Save to localStorage for UI purposes only
           localStorage.setItem('userName', userName);
@@ -280,8 +274,7 @@ export default function PhoneLoginPage() {
           // Redirect to menu
           router.push('/menu');
         } else {
-          // New user, ask for name
-          console.log('New user, requesting details');
+     
           setStep('details');
         }
       } catch (apiError) {

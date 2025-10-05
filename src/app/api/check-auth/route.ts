@@ -59,7 +59,6 @@ export async function GET(req: NextRequest) {
     }
 
   } catch (error) {
-    console.error('Error in check-auth API:', error);
     
     // Log security incident for unexpected errors
     logSecurityEvent('AUTH_CHECK_UNEXPECTED_ERROR', req, { 

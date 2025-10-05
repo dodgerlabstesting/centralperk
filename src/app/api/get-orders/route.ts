@@ -102,7 +102,6 @@ export async function GET(req: NextRequest) {
     });
 
     if (!result.success) {
-      console.error('Failed to retrieve orders:', result.error);
       logSecurityEvent('GET_ORDERS_DATABASE_ERROR', req, { 
         error: result.error,
         userId: authResult.userId
@@ -121,7 +120,6 @@ export async function GET(req: NextRequest) {
       filter: Object.keys(filter)
     });
 
-    console.log(`Orders retrieved by ${authResult.username}: ${result.data.length} orders`);
 
     // Return success response with security headers
     return addSecurityHeaders(NextResponse.json({
@@ -132,7 +130,6 @@ export async function GET(req: NextRequest) {
     }));
 
   } catch (error) {
-    console.error('Error in get-orders API:', error);
     
     // Log security incident for unexpected errors
     logSecurityEvent('GET_ORDERS_UNEXPECTED_ERROR', req, { 

@@ -28,7 +28,6 @@ export async function POST(req: Request) {
   try {
     // Check if request has body
     const contentLength = req.headers.get('content-length');
-    console.log('Content-Length:', contentLength);
     
     let requestData = {};
     
@@ -36,9 +35,7 @@ export async function POST(req: Request) {
     if (contentLength && parseInt(contentLength) > 0) {
       try {
         requestData = await req.json();
-        console.log('Request body parsed successfully:', requestData);
       } catch (parseError) {
-        console.error('Failed to parse request body:', parseError);
         return NextResponse.json({ error: 'Invalid JSON in request body' }, { status: 400 });
       }
     }
@@ -50,8 +47,6 @@ export async function POST(req: Request) {
 
     // If itemId is provided, toggle individual menu item
     if (itemId) {
-      console.log('Toggling individual item:', { itemId, available });
-
       if (typeof available !== 'boolean') {
         return NextResponse.json({ error: 'Invalid available status' }, { status: 400 });
       }
@@ -61,8 +56,6 @@ export async function POST(req: Request) {
         { $set: { 'items.$.available': available } }
       );
 
-      console.log('Item update result:', { matchedCount: result.matchedCount, modifiedCount: result.modifiedCount });
-
       if (result.matchedCount === 0) {
         return NextResponse.json({ error: 'Item not found' }, { status: 404 });
       }
@@ -71,16 +64,13 @@ export async function POST(req: Request) {
     } 
     // Otherwise, toggle overall menu status
     else {
-      console.log('Toggling overall menu status');
       
       // Get current status
       const currentDoc = await db.collection('Employees').findOne({ unique_purpose: "switch" });
-      console.log('Current document found:', currentDoc);
       
       const currentStatus = currentDoc?.status || 'closed';
       const newStatus = currentStatus === 'open' ? 'closed' : 'open';
       
-      console.log('Status change:', { currentStatus, newStatus });
       
       // Update status
       const result = await db.collection('Employees').updateOne(
@@ -89,22 +79,14 @@ export async function POST(req: Request) {
         { upsert: true }
       );
 
-      console.log('Menu status update result:', { 
-        newStatus, 
-        matchedCount: result.matchedCount, 
-        modifiedCount: result.modifiedCount,
-        upsertedId: result.upsertedId 
-      });
-
       // Verify the update worked
       const updatedDoc = await db.collection('Employees').findOne({ unique_purpose: "switch" });
-      console.log('Updated document:', updatedDoc);
+  
 
       return NextResponse.json({ success: true, status: newStatus });
     }
 
   } catch (error) {
-    console.error('Toggle menu status error:', error);
     return NextResponse.json({ error: 'Failed to update menu status' }, { status: 500 });
   } finally {
     await client.close();

@@ -46,12 +46,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    // Debug: log raw incoming credentials (mask password) to verify client payload
-    try {
-      console.log('RAW LOGIN PAYLOAD:', { usernameOrEmail: body.usernameOrEmail, password: body.password ? '*****' : '' });
-    } catch (e) {
-      // ignore logging errors
-    }
+
     const { usernameOrEmail, password } = body;
     const rawPassword = String(password || '');
 
@@ -157,14 +152,8 @@ export async function POST(req: NextRequest) {
 
     // Log username and encrypted entered password (do NOT log plaintext password)
     const encryptedEnteredPassword = await bcrypt.hash(rawPassword, 10);
-    console.log('Login attempt details:', {
-      username: sanitizedUsernameOrEmail,
-      encryptedEnteredPassword: encryptedEnteredPassword,
-      storedHash: user.password
-    });
 
   // Verify password - support both bcrypt and legacy SHA-256 hex stored hashes
-  console.log('Comparing passwords (method detection) - storedHash:', user.password);
     let isValidPassword = false;
     const storedHash = String(user.password || '');
 
@@ -187,7 +176,6 @@ export async function POST(req: NextRequest) {
         isValidPassword = await bcrypt.compare(rawPassword, storedHash);
       }
     } catch (err) {
-      console.error('Password verification error:', err);
       isValidPassword = false;
     }
     
@@ -226,7 +214,6 @@ export async function POST(req: NextRequest) {
     return response;
 
   } catch (error) {
-    console.error('Login error:', error);
     logSecurityEvent('LOGIN_ERROR', req, { error: error instanceof Error ? error.message : 'Unknown error' });
     
     return addSecurityHeaders(NextResponse.json(

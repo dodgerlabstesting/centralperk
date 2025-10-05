@@ -81,7 +81,6 @@ export async function POST(req: NextRequest) {
     });
 
     if (!result.success) {
-      console.error('Error checking customer:', result.error);
       logSecurityEvent('CHECK_CUSTOMER_DATABASE_ERROR', req, { 
         error: result.error 
       });
@@ -138,7 +137,6 @@ export async function POST(req: NextRequest) {
     }
 
   } catch (error) {
-    console.error('Error in check-customer API:', error);
     
     // Log security incident for unexpected errors
     logSecurityEvent('CHECK_CUSTOMER_UNEXPECTED_ERROR', req, { 

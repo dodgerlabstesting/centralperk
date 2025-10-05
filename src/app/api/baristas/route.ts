@@ -9,7 +9,6 @@ async function sendOrderReadyNotification(fcmToken: string) {
   try {
     // Check if Firebase is properly initialized with credentials
     if (!admin || !admin.apps.length || !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-      console.log('Firebase not properly configured for messaging');
       return false;
     }
     
@@ -22,7 +21,6 @@ async function sendOrderReadyNotification(fcmToken: string) {
     });
     return true;
   } catch (err) {
-    console.error('FCM notification error:', err);
     return false;
   }
 }
@@ -45,7 +43,6 @@ export async function GET() {
   try {
     await client.connect();
     const db = client.db(dbName);
-    console.log('Fetching baristas from Employees collection...');
     const users = await db.collection('Employees')
       .find({ role: 'barista' })
       .project({
@@ -57,7 +54,6 @@ export async function GET() {
       .toArray();
     return NextResponse.json({ users });
   } catch (err) {
-    console.error('Error fetching baristas:', err);
     return NextResponse.json({ users: [] });
   } finally {
     await client.close();
@@ -91,7 +87,6 @@ export async function POST(request: Request) {
       userId: result.insertedId 
     });
   } catch (err) {
-    console.error('Error creating barista:', err);
     return NextResponse.json(
       { error: 'Failed to create barista' },
       { status: 500 }

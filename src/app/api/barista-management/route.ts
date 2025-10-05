@@ -24,7 +24,6 @@ export async function GET() {
     
     return NextResponse.json({ baristas });
   } catch (error) {
-    console.error('Failed to fetch baristas:', error);
     return NextResponse.json({ error: 'Failed to fetch baristas' }, { status: 500 });
   } finally {
     await client.close();
@@ -41,33 +40,27 @@ export async function POST(req: Request) {
   const client = new MongoClient(uri!);
   try {
     const body = await req.json();
-    console.log('Received request body:', body); // Debug log
     
     const { username, email, password, phno } = body;
     
     // Enhanced validation with specific error messages
     if (!username || !username.trim()) {
-      console.log('Username validation failed:', username);
       return NextResponse.json({ error: 'Username is required' }, { status: 400 });
     }
     
     if (!email || !email.trim()) {
-      console.log('Email validation failed:', email);
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
     
     if (!password || !password.trim()) {
-      console.log('Password validation failed:', password);
       return NextResponse.json({ error: 'Password is required' }, { status: 400 });
     }
     
     if (!phno || !phno.trim()) {
-      console.log('Phone number validation failed:', phno);
       return NextResponse.json({ error: 'Phone number is required' }, { status: 400 });
     }
 
     if (password.length < 6) {
-      console.log('Password length validation failed:', password.length);
       return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 });
     }
 
@@ -104,10 +97,8 @@ export async function POST(req: Request) {
       createdAt: new Date()
     });
 
-    console.log('Successfully created barista:', result.insertedId);
     return NextResponse.json({ success: true, userId: result.insertedId });
   } catch (error) {
-    console.error('Failed to create barista:', error);
     return NextResponse.json({ 
       error: 'Failed to create barista account' 
     }, { status: 500 });
@@ -149,7 +140,6 @@ export async function DELETE(req: Request) {
     });
     
   } catch (error) {
-    console.error('Failed to delete barista:', error);
     return NextResponse.json({ 
       error: 'Failed to delete barista account' 
     }, { status: 500 });

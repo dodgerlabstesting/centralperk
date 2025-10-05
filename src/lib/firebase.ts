@@ -95,7 +95,6 @@ export const setupRecaptcha = async (containerId: string, timeoutMs: number = 10
       const config: any = {
         size: 'invisible',
         callback: () => {
-          console.log('reCAPTCHA v2 verified');
           clearTimeout(timeoutId);
         },
         'expired-callback': () => {
@@ -112,7 +111,6 @@ export const setupRecaptcha = async (containerId: string, timeoutMs: number = 10
       resolve(verifier);
     } catch (error) {
       clearTimeout(timeoutId);
-      console.error('Failed to setup reCAPTCHA:', error);
       reject(error);
     }
   });
@@ -122,10 +120,8 @@ export const sendOTP = async (phoneNumber: string, recaptchaVerifier: RecaptchaV
   const auth = await getAuthInstance();
   try {
     const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
-    console.log("OTP sent successfully with reCAPTCHA v2");
     return confirmationResult;
   } catch (error: any) {
-    console.error('Error sending OTP:', error);
     throw error;
   }
 };

@@ -26,7 +26,6 @@ export function middleware(request: NextRequest) {
     const customerAuthCookie = request.cookies.get('customerAuth');
     
     if (!customerAuthCookie) {
-      console.log('No customer auth cookie found, redirecting to phone login');
       return NextResponse.redirect(new URL('/phone-login', request.url));
     }
     
@@ -36,7 +35,6 @@ export function middleware(request: NextRequest) {
       jwt.verify(customerAuthCookie.value, JWT_SECRET);
       return response;
     } catch (error) {
-      console.error('Customer JWT verification failed:', error);
       const redirectResponse = NextResponse.redirect(new URL('/phone-login', request.url));
       redirectResponse.cookies.delete('customerAuth');
       addSecurityHeaders(redirectResponse);
@@ -55,7 +53,6 @@ export function middleware(request: NextRequest) {
   
   // If there's no auth cookie, redirect to login
   if (!authCookie) {
-    console.log('No auth cookie found, redirecting to login');
     return NextResponse.redirect(loginUrl);
   }
 
@@ -75,7 +72,6 @@ export function middleware(request: NextRequest) {
     if (request.nextUrl.pathname.startsWith('/barista-management') || 
         request.nextUrl.pathname.startsWith('/menu-editor')) {
       if (user.role !== 'admin') {
-        console.log(`User role ${user.role} not authorized for ${request.nextUrl.pathname}`);
         return NextResponse.redirect(loginUrl);
       }
     }
@@ -83,7 +79,6 @@ export function middleware(request: NextRequest) {
     // Check for barista-only routes
     if (request.nextUrl.pathname.startsWith('/barista-dashboard')) {
       if (user.role !== 'barista' && user.role !== 'admin') {
-        console.log(`User role ${user.role} not authorized for barista dashboard`);
         return NextResponse.redirect(loginUrl);
       }
     }
@@ -94,7 +89,6 @@ export function middleware(request: NextRequest) {
     
     return response;
   } catch (error) {
-    console.error('JWT verification failed:', error);
     
     // Clear invalid auth cookie
     const redirectResponse = NextResponse.redirect(loginUrl);

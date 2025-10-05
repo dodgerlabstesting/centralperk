@@ -22,7 +22,6 @@ export async function POST(request: NextRequest) {
 
     return addSecurityHeaders(response);
   } catch (error) {
-    console.error('Error in logout-customer API:', error);
     
     logSecurityEvent('CUSTOMER_LOGOUT_ERROR', request, { 
       error: error instanceof Error ? error.message : 'Unknown error' 
