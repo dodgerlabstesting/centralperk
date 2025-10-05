@@ -79,7 +79,22 @@ export default function OrdersPage() {
     const fetchOrders = async () => {
       setIsLoading(true);
       setError(null);
-      const userPhone = localStorage.getItem('userPhno');
+      
+      // Check authentication first
+      try {
+        const authResponse = await fetch('/api/check-auth-customer');
+        const authData = await authResponse.json();
+
+        if (!authData.success || !authData.user) {
+          router.replace('/phone-login');
+          return;
+        }
+
+        // Store user info in localStorage for UI
+        localStorage.setItem('userName', authData.user.userName);
+        localStorage.setItem('userPhno', authData.user.userPhno);
+        
+        const userPhone = authData.user.userPhno;
 
       if (!userPhone) {
         router.replace('/phone-login');
@@ -101,6 +116,10 @@ export default function OrdersPage() {
         setError(err instanceof Error ? err.message : 'Failed to load orders');
       } finally {
         setIsLoading(false);
+      }
+      } catch (authError) {
+        console.error('Authentication error:', authError);
+        router.replace('/phone-login');
       }
     };
 

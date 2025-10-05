@@ -11,6 +11,9 @@ import {
   generateSecureId
 } from '@/lib/security';
 import clientPromise, { SafeQuery, safeFindOne, safeInsertOne } from '@/lib/mongodb';
+import jwt from 'jsonwebtoken';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 
 // Rate limit: 10 registrations per hour per IP
 const registerCustomerRateLimit = createRateLimiter(10, 60 * 60 * 1000);
@@ -90,17 +93,39 @@ export async function POST(req: NextRequest) {
     }
 
     if (existingCustomer.data) {
-      // Customer already exists
+      // Customer already exists - create JWT token and set cookie
       logSecurityEvent('REGISTER_CUSTOMER_ALREADY_EXISTS', req, { 
         phone: phone.substring(0, 3) + '***' + phone.substring(phone.length - 2)
       });
       
-      return addSecurityHeaders(NextResponse.json({
+      // Create JWT token
+      const token = jwt.sign(
+        {
+          userName: existingCustomer.data.name,
+          userPhno: phone.trim(),
+          uid: existingCustomer.data._id.toString(),
+        },
+        JWT_SECRET,
+        { expiresIn: '30d' }
+      );
+
+      const response = NextResponse.json({
         success: true,
         message: 'Customer already registered',
         customerId: existingCustomer.data._id.toString(),
         name: existingCustomer.data.name
-      }));
+      });
+
+      // Set HTTP-only cookie
+      response.cookies.set('customerAuth', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60, // 30 days
+        path: '/',
+      });
+
+      return addSecurityHeaders(response);
     }
 
     // Generate secure customer ID
@@ -136,12 +161,34 @@ export async function POST(req: NextRequest) {
       name: name.trim()
     });
 
-    return addSecurityHeaders(NextResponse.json({
+    // Create JWT token for new customer
+    const token = jwt.sign(
+      {
+        userName: name.trim(),
+        userPhno: phone.trim(),
+        uid: insertResult.insertedId,
+      },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    const response = NextResponse.json({
       success: true,
       message: 'Customer registered successfully',
       customerId,
       insertedId: insertResult.insertedId
-    }));
+    });
+
+    // Set HTTP-only cookie
+    response.cookies.set('customerAuth', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 30 * 24 * 60 * 60, // 30 days
+      path: '/',
+    });
+
+    return addSecurityHeaders(response);
 
   } catch (error) {
     console.error('Error in register-customer API:', error);

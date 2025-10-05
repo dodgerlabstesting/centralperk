@@ -3,7 +3,7 @@
 import { useCart } from '@/context/CartContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Coffee,
   Croissant,
@@ -24,6 +24,35 @@ export default function CartPage() {
   const { state, updateQuantity, removeItem, clearCart } = useCart();
   const router = useRouter();
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
+
+  // Add authentication check
+  useEffect(() => {
+    const checkAuth = async () => {
+      if (typeof window === 'undefined') return;
+      
+      try {
+        // Check if user is authenticated via cookie
+        const response = await fetch('/api/check-auth-customer');
+        const data = await response.json();
+
+        if (data.success && data.user) {
+          // User is authenticated, store minimal info in localStorage for UI
+          localStorage.setItem('userName', data.user.userName);
+          localStorage.setItem('userPhno', data.user.userPhno);
+          setIsAuthChecking(false);
+        } else {
+          // Not authenticated, redirect to login
+          router.replace('/phone-login');
+        }
+      } catch (error) {
+        console.error('Error checking auth:', error);
+        router.replace('/phone-login');
+      }
+    };
+
+    checkAuth();
+  }, [router]);
 
   const handleQuantityChange = (id: string, newQuantity: number) => {
     if (newQuantity <= 0) {
@@ -106,6 +135,22 @@ export default function CartPage() {
       alert('An error occurred. Please try again.');
     }
   };
+
+  // Show auth checking state
+  if (isAuthChecking) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="relative w-20 h-20 mx-auto mb-4">
+            <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
+            <div className="absolute inset-0 border-4 border-emerald-500 rounded-full border-t-transparent animate-spin"></div>
+            <ShoppingCart className="absolute inset-0 m-auto w-8 h-8 text-emerald-600" />
+          </div>
+          <p className="text-gray-900 font-semibold">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Don't show empty cart state while placing order
   if (state.items.length === 0 && !isPlacingOrder) {

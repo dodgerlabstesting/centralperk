@@ -10,6 +10,9 @@ import {
   detectInjectionPatterns
 } from '@/lib/security';
 import clientPromise, { SafeQuery, safeFindOne } from '@/lib/mongodb';
+import jwt from 'jsonwebtoken';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 
 // Rate limit: 20 requests per minute per IP
 const checkCustomerRateLimit = createRateLimiter(20, 60 * 1000);
@@ -89,16 +92,39 @@ export async function POST(req: NextRequest) {
     }
 
     if (result.data) {
-      // Customer exists
+      // Customer exists - create JWT token and set cookie
       logSecurityEvent('CHECK_CUSTOMER_FOUND', req, { 
         phone: phone.substring(0, 3) + '***' + phone.substring(phone.length - 2)
       });
       
-      return addSecurityHeaders(NextResponse.json({
+      // Create JWT token with customer data
+      const token = jwt.sign(
+        {
+          userName: result.data.name,
+          userPhno: phone.trim(),
+          uid: result.data._id.toString(),
+        },
+        JWT_SECRET,
+        { expiresIn: '30d' } // Token expires in 30 days
+      );
+
+      // Create response with cookie
+      const response = NextResponse.json({
         success: true,
         exists: true,
         name: result.data.name
-      }));
+      });
+
+      // Set HTTP-only cookie
+      response.cookies.set('customerAuth', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60, // 30 days
+        path: '/',
+      });
+
+      return addSecurityHeaders(response);
     } else {
       // Customer does not exist
       logSecurityEvent('CHECK_CUSTOMER_NOT_FOUND', req, { 

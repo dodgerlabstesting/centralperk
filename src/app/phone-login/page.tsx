@@ -29,27 +29,15 @@ export default function PhoneLoginPage() {
   useEffect(() => {
     const checkExistingUser = async () => {
       try {
-        // Check for valid auth cookie first (fastest)
-        const authCookie = checkAuthCookie();
-        if (authCookie && authCookie.role === 'customer') {
-          console.log('Found valid auth cookie, redirecting to menu');
-          router.replace('/menu');
-          return;
-        }
+        // Check if user is authenticated via cookie
+        const response = await fetch('/api/check-auth-customer');
+        const data = await response.json();
 
-        // Check for existing user data in localStorage
-        const existingUserData = getExistingUserData();
-        if (existingUserData && existingUserData.name && existingUserData.phone) {
-          console.log('Found existing user data, redirecting to menu');
-          
-          // Restore auth state
-          const userData = {
-            phoneNumber: `+91${existingUserData.phone}`,
-            uid: `phone_${existingUserData.phone}`,
-            displayName: existingUserData.name
-          };
-          
-          saveAuthState(userData, 'customer');
+        if (data.success && data.user) {
+          // User is authenticated, store minimal info in localStorage for UI
+          localStorage.setItem('userName', data.user.userName);
+          localStorage.setItem('userPhno', data.user.userPhno);
+          setIsRedirecting(true);
           router.replace('/menu');
           return;
         }
@@ -275,22 +263,13 @@ export default function PhoneLoginPage() {
         const checkUserResult = await checkUserResponse.json();
 
         if (checkUserResult.success && checkUserResult.exists) {
-          // User exists, log them in directly
+          // User exists, cookie is already set by the API
           const userName = checkUserResult.name;
           console.log('Existing user detected:', userName);
           
-          // Save to localStorage
+          // Save to localStorage for UI purposes only
           localStorage.setItem('userName', userName);
           localStorage.setItem('userPhno', phoneWithoutCountryCode);
-
-          // Save auth state
-          const userData = {
-            phoneNumber: `+91${phoneWithoutCountryCode}`,
-            uid: user.uid,
-            displayName: userName
-          };
-          
-          saveAuthState(userData, 'customer');
 
           // Show redirecting state
           setIsRedirecting(true);
@@ -355,18 +334,10 @@ export default function PhoneLoginPage() {
         return;
       }
 
-      // Save user info to localStorage
+      // Cookie is already set by the API
+      // Save user info to localStorage for UI purposes only
       localStorage.setItem('userName', name.trim());
       localStorage.setItem('userPhno', phoneNumber);
-
-      // Save auth state with customer role
-      const userData = {
-        phoneNumber: `+91${phoneNumber}`,
-        uid: `phone_${phoneNumber}`,
-        displayName: name.trim()
-      };
-      
-      saveAuthState(userData, 'customer');
 
       // Keep loading state while redirecting
       await new Promise(resolve => setTimeout(resolve, 500));

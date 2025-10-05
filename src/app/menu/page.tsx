@@ -26,9 +26,40 @@ export default function MenuPage() {
   const [menuCategories, setMenuCategories] = useState<MenuCategory[]>([]);
   const [isMenuLoading, setIsMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState<string | null>(null);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
+
+  // Add authentication check
+  useEffect(() => {
+    const checkAuth = async () => {
+      if (typeof window === 'undefined') return;
+      
+      try {
+        // Check if user is authenticated via cookie
+        const response = await fetch('/api/check-auth-customer');
+        const data = await response.json();
+
+        if (data.success && data.user) {
+          // User is authenticated, store minimal info in localStorage for UI
+          localStorage.setItem('userName', data.user.userName);
+          localStorage.setItem('userPhno', data.user.userPhno);
+          setIsAuthChecking(false);
+        } else {
+          // Not authenticated, redirect to login
+          router.replace('/phone-login');
+        }
+      } catch (error) {
+        console.error('Error checking auth:', error);
+        router.replace('/phone-login');
+      }
+    };
+
+    checkAuth();
+  }, [router]);
 
   // Fetch menu data from API
   useEffect(() => {
+    if (isAuthChecking) return; // Don't fetch menu until auth is checked
+    
     const fetchMenuData = async () => {
       try {
         setIsMenuLoading(true);
@@ -54,20 +85,25 @@ export default function MenuPage() {
     };
 
     fetchMenuData();
-  }, []);
+  }, [isAuthChecking]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (typeof window !== 'undefined') {
-      // Clear user data from localStorage
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userPhno');
-      localStorage.removeItem('authData');
+      try {
+        // Call logout API to clear cookie
+        await fetch('/api/logout-customer', { method: 'POST' });
+        
+        // Clear user data from localStorage
+        localStorage.removeItem('userName');
+        localStorage.removeItem('userPhno');
 
-      // Clear auth cookie
-      document.cookie = 'auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-
-      // Redirect to phone login
-      window.location.replace('/phone-login');
+        // Redirect to phone login
+        window.location.replace('/phone-login');
+      } catch (error) {
+        console.error('Error during logout:', error);
+        // Still redirect even if API call fails
+        window.location.replace('/phone-login');
+      }
     }
   };
 
@@ -108,6 +144,22 @@ export default function MenuPage() {
         setIsStatusLoading(false);
       });
   }, []);
+
+  // Show auth checking state
+  if (isAuthChecking) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="relative w-20 h-20 mx-auto mb-4">
+            <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
+            <div className="absolute inset-0 border-4 border-gray-900 rounded-full border-t-transparent animate-spin"></div>
+            <Coffee className="absolute inset-0 m-auto w-8 h-8 text-gray-900" />
+          </div>
+          <p className="text-gray-900 font-semibold">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Show loading state
   if (isMenuLoading) {

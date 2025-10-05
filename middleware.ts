@@ -15,8 +15,37 @@ export function middleware(request: NextRequest) {
     return response;
   }
   
+  // Customer routes that require phone authentication
+  const customerRoutes = ['/menu', '/cart', '/order-summary', '/orders'];
+  const isCustomerRoute = customerRoutes.some(route => 
+    request.nextUrl.pathname.startsWith(route)
+  );
+  
+  if (isCustomerRoute) {
+    // Check for customer authentication cookie
+    const customerAuthCookie = request.cookies.get('customerAuth');
+    
+    if (!customerAuthCookie) {
+      console.log('No customer auth cookie found, redirecting to phone login');
+      return NextResponse.redirect(new URL('/phone-login', request.url));
+    }
+    
+    // Verify customer JWT token
+    try {
+      const JWT_SECRET = process.env.JWT_SECRET || 'your-fallback-secret-key';
+      jwt.verify(customerAuthCookie.value, JWT_SECRET);
+      return response;
+    } catch (error) {
+      console.error('Customer JWT verification failed:', error);
+      const redirectResponse = NextResponse.redirect(new URL('/phone-login', request.url));
+      redirectResponse.cookies.delete('customerAuth');
+      addSecurityHeaders(redirectResponse);
+      return redirectResponse;
+    }
+  }
+  
   // Skip authentication for public routes
-  const publicRoutes = ['/login', '/verify', '/', '/menu', '/cart', '/order-summary'];
+  const publicRoutes = ['/login', '/verify', '/', '/phone-login'];
   if (publicRoutes.includes(request.nextUrl.pathname)) {
     return response;
   }
@@ -131,12 +160,16 @@ function addSecurityHeaders(response: NextResponse) {
 // Specify which routes the middleware should apply to
 export const config = {
   matcher: [
-    // Protected routes that require authentication
+    // Protected customer routes
+    '/menu/:path*',
+    '/cart/:path*',
+    '/order-summary/:path*',
+    '/orders/:path*',
+    // Protected admin/barista routes
     '/barista-management/:path*',
     '/dashboard/:path*', 
     '/menu-editor/:path*',
     '/barista-dashboard/:path*',
-    '/orders/:path*',
     // API routes for security headers only
     '/api/:path*',
     // All other routes for security headers

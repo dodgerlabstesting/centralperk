@@ -1,27 +1,53 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { CheckCircle, Clock, ArrowLeft, Coffee, MapPin, Phone, User, Download, ChevronRight, Receipt, Package, Sparkles, CreditCard, FileText, Printer } from 'lucide-react';
 import Link from 'next/link';
 
 export default function OrderSummaryPage() {
   const [order, setOrder] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
 
   const handlePrintReceipt = () => {
     window.print();
   };
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const summary = localStorage.getItem('orderSummary');
-      if (summary) {
-        setOrder(JSON.parse(summary));
+    const checkAuthAndLoadOrder = async () => {
+      if (typeof window === 'undefined') return;
+      
+      try {
+        // Check authentication first
+        const authResponse = await fetch('/api/check-auth-customer');
+        const authData = await authResponse.json();
+
+        if (!authData.success || !authData.user) {
+          router.replace('/phone-login');
+          return;
+        }
+
+        // Store user info in localStorage for UI
+        localStorage.setItem('userName', authData.user.userName);
+        localStorage.setItem('userPhno', authData.user.userPhno);
+
+        // Load order summary
+        const summary = localStorage.getItem('orderSummary');
+        if (summary) {
+          setOrder(JSON.parse(summary));
+        }
+        
+        // Simulate loading for smooth transition
+        setTimeout(() => setIsLoading(false), 800);
+      } catch (error) {
+        console.error('Error checking auth:', error);
+        router.replace('/phone-login');
       }
-      // Simulate loading for smooth transition
-      setTimeout(() => setIsLoading(false), 800);
-    }
-  }, []);
+    };
+
+    checkAuthAndLoadOrder();
+  }, [router]);
 
   if (isLoading) {
     return (
