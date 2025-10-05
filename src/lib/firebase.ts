@@ -64,7 +64,7 @@ export const checkAuthCookie = () => {
 };
 
 // Phone authentication utilities
-export const setupRecaptcha = async (containerId: string, timeoutMs: number = 10000) => {
+export const setupRecaptcha = async (containerId: string, timeoutMs: number = 30000) => {
   const auth = await getAuthInstance();
   
   return new Promise<RecaptchaVerifier>((resolve, reject) => {
@@ -73,41 +73,68 @@ export const setupRecaptcha = async (containerId: string, timeoutMs: number = 10
     }, timeoutMs);
 
     try {
-      // Check if DOM element exists
-      const container = document.getElementById(containerId);
-      if (!container) {
-        clearTimeout(timeoutId);
-        throw new Error(`Container with id '${containerId}' not found`);
-      }
+      // Wait for DOM to be fully ready
+      const waitForElement = () => {
+        const container = document.getElementById(containerId);
+        if (!container) {
+          // Retry after a short delay
+          setTimeout(waitForElement, 100);
+          return;
+        }
 
-      // Clear any existing reCAPTCHA instances
-      const existingRecaptcha = container.querySelector('.grecaptcha-badge');
-      if (existingRecaptcha) {
-        existingRecaptcha.remove();
-      }
+        try {
+          // Clear any existing reCAPTCHA instances globally
+          const existingBadges = document.querySelectorAll('.grecaptcha-badge');
+          existingBadges.forEach(badge => {
+            const parent = badge.parentElement;
+            if (parent && parent !== container) {
+              parent.remove();
+            } else {
+              badge.remove();
+            }
+          });
 
-      // Clear container content
-      container.innerHTML = '';
+          // Clear container content
+          container.innerHTML = '';
 
-      // Configure for invisible reCAPTCHA v2 only
-      const config: any = {
-        size: 'invisible',
-        callback: () => {
-          console.log('reCAPTCHA v2 verified');
+          // Configure for invisible reCAPTCHA v2 only
+          const config: any = {
+            size: 'invisible',
+            callback: (response: string) => {
+              console.log('reCAPTCHA v2 verified successfully');
+              clearTimeout(timeoutId);
+            },
+            'expired-callback': () => {
+              console.log('reCAPTCHA expired, needs refresh');
+            },
+            'error-callback': (error: any) => {
+              console.error('reCAPTCHA error callback:', error);
+              clearTimeout(timeoutId);
+              reject(new Error('reCAPTCHA verification error'));
+            }
+          };
+
+          const verifier = new RecaptchaVerifier(auth, containerId, config);
+          
+          // Render the reCAPTCHA to ensure it's initialized
+          verifier.render().then((widgetId) => {
+            console.log('reCAPTCHA widget rendered with ID:', widgetId);
+            clearTimeout(timeoutId);
+            resolve(verifier);
+          }).catch((renderError) => {
+            console.error('reCAPTCHA render error:', renderError);
+            clearTimeout(timeoutId);
+            reject(new Error('Failed to render reCAPTCHA: ' + renderError.message));
+          });
+        } catch (error) {
           clearTimeout(timeoutId);
-        },
-        'expired-callback': () => {
-          console.log('reCAPTCHA expired');
-        },
-        'error-callback': () => {
-          clearTimeout(timeoutId);
-          reject(new Error('reCAPTCHA error'));
+          console.error('Failed to setup reCAPTCHA:', error);
+          reject(error);
         }
       };
 
-      const verifier = new RecaptchaVerifier(auth, containerId, config);
-      clearTimeout(timeoutId);
-      resolve(verifier);
+      // Start waiting for element
+      waitForElement();
     } catch (error) {
       clearTimeout(timeoutId);
       console.error('Failed to setup reCAPTCHA:', error);

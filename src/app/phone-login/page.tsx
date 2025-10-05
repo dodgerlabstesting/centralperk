@@ -69,18 +69,24 @@ export default function PhoneLoginPage() {
     if (isCheckingAuth) return; // Don't initialize reCAPTCHA until auth check is done
 
     let isMounted = true;
+    let retryAttempt = 0;
+    const maxRetries = 3;
 
     const initRecaptcha = async () => {
       try {
         setRecaptchaLoading(true);
+        setError(''); // Clear any previous errors
         
-        // Wait a bit to ensure DOM is fully rendered
-        await new Promise(resolve => setTimeout(resolve, 300));
+        // Wait longer on mobile devices to ensure DOM is fully ready
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        const delay = isMobile ? 800 : 500;
+        await new Promise(resolve => setTimeout(resolve, delay));
         
         if (!isMounted) return;
         
-        // Setup invisible reCAPTCHA v2 with 10 second timeout
-        const verifier = await setupRecaptcha('recaptcha-container', 10000);
+        // Setup invisible reCAPTCHA v2 with longer timeout for mobile
+        const timeout = isMobile ? 30000 : 20000;
+        const verifier = await setupRecaptcha('recaptcha-container', timeout);
         
         if (!isMounted) {
           verifier.clear();
@@ -88,16 +94,31 @@ export default function PhoneLoginPage() {
         }
         
         setRecaptchaVerifier(verifier);
-        setError(''); // Clear any previous errors
+        console.log('reCAPTCHA initialized successfully');
         
       } catch (error: any) {
-        console.error('Failed to initialize reCAPTCHA:', error);
-        if (isMounted) {
-          if (error.message?.includes('timed out')) {
-            setError('Security verification timed out. Please refresh the page and try again.');
-          } else {
-            setError('Failed to initialize security verification. Please refresh the page.');
+        console.error('Failed to initialize reCAPTCHA (attempt ' + (retryAttempt + 1) + '):', error);
+        
+        if (!isMounted) return;
+        
+        // Retry logic for mobile devices
+        retryAttempt++;
+        if (retryAttempt < maxRetries) {
+          console.log('Retrying reCAPTCHA initialization...');
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          if (isMounted) {
+            initRecaptcha();
           }
+          return;
+        }
+        
+        // Show error after all retries failed
+        if (error.message?.includes('timed out')) {
+          setError('Security verification is taking longer than expected. Please check your internet connection and refresh the page.');
+        } else if (error.message?.includes('not found')) {
+          setError('Page not fully loaded. Please refresh and try again.');
+        } else {
+          setError('Failed to initialize security verification. Please refresh the page and try again.');
         }
       } finally {
         if (isMounted) {
@@ -113,6 +134,7 @@ export default function PhoneLoginPage() {
       if (recaptchaVerifier) {
         try {
           recaptchaVerifier.clear();
+          console.log('reCAPTCHA cleared');
         } catch (error) {
           console.log('Error clearing reCAPTCHA:', error);
         }
@@ -435,7 +457,20 @@ export default function PhoneLoginPage() {
 
             {error && (
               <div className="text-red-600 text-sm text-center bg-red-50 p-3 rounded-xl border border-red-200">
-                {error}
+                <div className="flex items-center justify-center mb-2">
+                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
+                  {error}
+                </div>
+                {error.includes('refresh') && (
+                  <button
+                    onClick={() => window.location.reload()}
+                    className="mt-2 text-[#7e0bb1] font-semibold hover:underline"
+                  >
+                    Refresh Page
+                  </button>
+                )}
               </div>
             )}
 
@@ -445,9 +480,9 @@ export default function PhoneLoginPage() {
               className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
             >
               {recaptchaLoading ? (
-                <div className="flex items-center justify-center">
+                <div className="flex items-center text-sm justify-center">
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Preparing login...
+                  Getting ready...
                 </div>
               ) : loading ? (
                 <div className="flex items-center justify-center">
