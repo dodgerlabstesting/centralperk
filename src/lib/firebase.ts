@@ -39,11 +39,11 @@ export const getExistingUserData = () => {
   const userData = {
     name: localStorage.getItem('userName'),
     phone: localStorage.getItem('userPhno'),
-    email: localStorage.getItem('userEmail'),
     authData: localStorage.getItem('authData')
   };
   
-  return userData.name && userData.phone && userData.email ? userData : null;
+  // Only require name and phone for phone-based authentication
+  return userData.name && userData.phone ? userData : null;
 };
 
 // Check if user has valid auth cookie
@@ -64,70 +64,66 @@ export const checkAuthCookie = () => {
 };
 
 // Phone authentication utilities
-export const setupRecaptcha = async (containerId: string, size: 'invisible' | 'normal' = 'invisible') => {
+export const setupRecaptcha = async (containerId: string, timeoutMs: number = 10000) => {
   const auth = await getAuthInstance();
-  try {
-    // Check if DOM element exists
-    const container = document.getElementById(containerId);
-    if (!container) {
-      throw new Error(`Container with id '${containerId}' not found`);
-    }
+  
+  return new Promise<RecaptchaVerifier>((resolve, reject) => {
+    const timeoutId = setTimeout(() => {
+      reject(new Error('reCAPTCHA initialization timed out'));
+    }, timeoutMs);
 
-    // Clear any existing reCAPTCHA instances
-    const existingRecaptcha = container.querySelector('.grecaptcha-badge');
-    if (existingRecaptcha) {
-      existingRecaptcha.remove();
-    }
-
-    // Clear container content
-    container.innerHTML = '';
-
-    const config: any = {
-      size: size,
-      callback: () => {
-        console.log('reCAPTCHA solved');
-      },
-      'expired-callback': () => {
-        console.log('reCAPTCHA expired');
+    try {
+      // Check if DOM element exists
+      const container = document.getElementById(containerId);
+      if (!container) {
+        clearTimeout(timeoutId);
+        throw new Error(`Container with id '${containerId}' not found`);
       }
-    };
 
-    // Add theme for visible reCAPTCHA
-    if (size === 'normal') {
-      config.theme = 'light';
+      // Clear any existing reCAPTCHA instances
+      const existingRecaptcha = container.querySelector('.grecaptcha-badge');
+      if (existingRecaptcha) {
+        existingRecaptcha.remove();
+      }
+
+      // Clear container content
+      container.innerHTML = '';
+
+      // Configure for invisible reCAPTCHA v2 only
+      const config: any = {
+        size: 'invisible',
+        callback: () => {
+          console.log('reCAPTCHA v2 verified');
+          clearTimeout(timeoutId);
+        },
+        'expired-callback': () => {
+          console.log('reCAPTCHA expired');
+        },
+        'error-callback': () => {
+          clearTimeout(timeoutId);
+          reject(new Error('reCAPTCHA error'));
+        }
+      };
+
+      const verifier = new RecaptchaVerifier(auth, containerId, config);
+      clearTimeout(timeoutId);
+      resolve(verifier);
+    } catch (error) {
+      clearTimeout(timeoutId);
+      console.error('Failed to setup reCAPTCHA:', error);
+      reject(error);
     }
-
-    return new RecaptchaVerifier(auth, containerId, config);
-  } catch (error) {
-    console.error('Failed to setup reCAPTCHA:', error);
-    throw error;
-  }
+  });
 };
 
 export const sendOTP = async (phoneNumber: string, recaptchaVerifier: RecaptchaVerifier) => {
   const auth = await getAuthInstance();
   try {
     const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
-    console.log("OTP sent successfully");
+    console.log("OTP sent successfully with reCAPTCHA v2");
     return confirmationResult;
   } catch (error: any) {
     console.error('Error sending OTP:', error);
-
-    // Handle reCAPTCHA Enterprise warnings - these are expected when not using Enterprise
-    if (error?.message?.includes('Failed to initialize reCAPTCHA Enterprise config') &&
-        error?.message?.includes('Triggering the reCAPTCHA v2 verification')) {
-      console.log('Using reCAPTCHA v2 (Enterprise not configured)');
-      // This is expected behavior, try again as the system falls back to v2
-      try {
-        const retryResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
-        console.log("OTP sent successfully with reCAPTCHA v2");
-        return retryResult;
-      } catch (retryError: any) {
-        console.error('Retry failed:', retryError);
-        throw retryError;
-      }
-    }
-
     throw error;
   }
 };

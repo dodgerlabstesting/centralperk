@@ -3,6 +3,7 @@
 import { useCart } from '@/context/CartContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import {
   Coffee,
   Croissant,
@@ -15,12 +16,15 @@ import {
   ChevronLeft,
   Clock,
   Plus,
-  Minus
+  Minus,
+  Loader2
 } from 'lucide-react';
 
 export default function CartPage() {
   const { state, updateQuantity, removeItem, clearCart } = useCart();
   const router = useRouter();
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [showOrderPlaced, setShowOrderPlaced] = useState(false);
 
   const handleQuantityChange = (id: string, newQuantity: number) => {
     if (newQuantity <= 0) {
@@ -31,48 +35,82 @@ export default function CartPage() {
   };
 
   const handleCheckout = async () => {
-    // Get user info from localStorage
-    const customerName = typeof window !== 'undefined' ? localStorage.getItem('userName') || '' : '';
-    const phno = typeof window !== 'undefined' ? localStorage.getItem('userPhno') || '' : '';
+    setIsPlacingOrder(true);
 
-    // Prepare order items with quantity
-    const items = state.items.map(item => ({
-      name: item.name,
-      quantity: item.quantity
-    }));
+    try {
+      // Get user info from localStorage
+      const customerName = typeof window !== 'undefined' ? localStorage.getItem('userName') || '' : '';
+      const phno = typeof window !== 'undefined' ? localStorage.getItem('userPhno') || '' : '';
 
-    // Prepare order object
-    const order = {
-      customerName,
-      phno,
-      items,
-      total: state.total,
-      // id, status, timestamp will be set by the API
-    };
+      // Prepare order items WITHOUT image for API (reduce payload size)
+      const orderItems = state.items.map(item => ({
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        category: item.category,
+        foodType: item.foodType
+      }));
 
-    // Send order to backend
-    const res = await fetch('/api/place-order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(order)
-    });
-    const data = await res.json();
-    console.log(data);
-    if (data.success) {
-      // Save order summary to localStorage for the summary page
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('orderSummary', JSON.stringify({
-          billId: data.id,
-          customerName,
-          phno,
-          items,
-          total: state.total,
-        }));
+      // Prepare order items WITH image for localStorage only
+      const itemsWithImage = state.items.map(item => ({
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        category: item.category,
+        foodType: item.foodType,
+        image: item.image
+      }));
+
+      // Prepare order object for API (without images)
+      const order = {
+        customerName,
+        phno,
+        items: orderItems,
+        totalAmount: state.total,
+        // id, status, timestamp will be set by the API
+      };
+
+      // Send order to backend
+      const res = await fetch('/api/place-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(order)
+      });
+      const data = await res.json();
+      console.log(data);
+      
+      if (data.success) {
+        // Show success animation
+        setShowOrderPlaced(true);
+
+        // Play notification sound
+        const audio = new Audio('/notification.mp3');
+        audio.play().catch(err => console.log('Audio play failed:', err));
+
+        // Save order summary to localStorage for the summary page (with images)
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('orderSummary', JSON.stringify({
+            billId: data.orderId,
+            customerName,
+            phno,
+            items: itemsWithImage,
+            total: state.total,
+          }));
+        }
+
+        // Wait for 2 seconds to show the GIF
+        setTimeout(() => {
+          clearCart();
+          router.replace('/order-summary');
+        }, 2000);
+      } else {
+        setIsPlacingOrder(false);
+        alert(data.message || 'Failed to place order. Please try again.');
       }
-      clearCart();
-      router.replace('/order-summary');
-    } else {
-      alert('Failed to place order. Please try again.');
+    } catch (error) {
+      setIsPlacingOrder(false);
+      console.error('Error placing order:', error);
+      alert('An error occurred. Please try again.');
     }
   };
 
@@ -105,11 +143,34 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="px-4 py-6">
+    <>
+      {/* Order Placed Modal */}
+      {showOrderPlaced && (
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl">
+            <div className="relative mb-4">
+              <img 
+                src="/orderplaced.gif" 
+                alt="Order Placed" 
+                className="w-48 h-48 mx-auto"
+              />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Placed Successfully!</h2>
+            <p className="text-gray-600 mb-4">Your order is being prepared</p>
+            <div className="flex items-center justify-center space-x-2">
+              <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce"></div>
+              <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+              <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+            </div>
+          </div>
+        </div>
+      )}
 
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+      <div className="min-h-screen bg-white">
+        <div className="px-4 py-6">
+
+          {/* Header */}
+          <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-2">
             <Link href="/menu">
               <button className="p-1" title="Back to menu">
@@ -190,7 +251,7 @@ export default function CartPage() {
 
         {/* Add More Items */}
         <Link href="/menu">
-          <button className="w-full bg-black text-white py-3 rounded-xl font-medium flex items-center justify-center space-x-2 mb-6">
+          <button className="w-full bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-900 py-3 rounded-xl font-semibold flex items-center justify-center space-x-2 mb-6 transition-all duration-200 active:scale-[0.98]">
             <Plus className="w-5 h-5" />
             <span>Add More Items</span>
           </button>
@@ -231,9 +292,24 @@ export default function CartPage() {
 
           <button
             onClick={handleCheckout}
-            className="w-full bg-[#ef4372] hover:bg-[#e00951] text-white py-4 rounded-xl font-bold text-lg shadow-[1px_1px_0_#f9105e] transition-all duration-300 active:scale-95 flex items-center justify-center gap-2"
+            disabled={isPlacingOrder}
+            className={`w-full ${
+              isPlacingOrder 
+                ? 'bg-gray-400 cursor-not-allowed' 
+                : 'bg-gray-900 hover:bg-gray-800 active:scale-[0.98]'
+            } text-white py-4 rounded-xl font-bold text-lg shadow-lg transition-all duration-200 flex items-center justify-center gap-2`}
           >
-            Place Order <PartyPopper className="w-5 h-5" />
+            {isPlacingOrder ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>Placing Order...</span>
+              </>
+            ) : (
+              <>
+                <span>Place Order</span>
+                <PartyPopper className="w-5 h-5" />
+              </>
+            )}
           </button>
 
           <p className="text-sm text-gray-700 font-medium text-center mt-3">
@@ -242,5 +318,6 @@ export default function CartPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

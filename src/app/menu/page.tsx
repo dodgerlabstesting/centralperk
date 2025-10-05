@@ -18,6 +18,8 @@ export default function MenuPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [menuStatus, setMenuStatus] = useState<'open' | 'closed'>('open');
   const [isStatusLoading, setIsStatusLoading] = useState(true);
+  const [isVegMode, setIsVegMode] = useState(false);
+  const [showVegDialog, setShowVegDialog] = useState(false);
 
   // Add state for menu data
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -79,7 +81,8 @@ export default function MenuPage() {
   const handpickedItems = menuItems.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.description.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesSearch;
+    const matchesVegMode = !isVegMode || item.foodType === 'veg';
+    return matchesSearch && matchesVegMode;
   }).slice(0, 5);
 
   // Bestsellers should be filtered by category and search
@@ -87,7 +90,8 @@ export default function MenuPage() {
     const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.description.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCategory && matchesSearch;
+    const matchesVegMode = !isVegMode || item.foodType === 'veg';
+    return matchesCategory && matchesSearch && matchesVegMode;
   });
 
   const handleAddToCart = (item: MenuItem) => {
@@ -198,7 +202,41 @@ export default function MenuPage() {
       </div>
 
       <div className="px-3 py-4 bg-white">
-        <h2 className="text-xl font-bold text-gray-900 mb-4 px-1">Handpicked For You!</h2>
+        <div className="flex items-center justify-between mb-4 px-1">
+          <h2 className="text-xl font-bold text-gray-900">Handpicked For You!</h2>
+          
+          {/* Veg Mode Toggle */}
+          <motion.button
+            onClick={() => {
+              if (isVegMode) {
+                setShowVegDialog(true);
+              } else {
+                setIsVegMode(true);
+              }
+            }}
+            className="flex items-center gap-2"
+            whileTap={{ scale: 0.95 }}
+          >
+            <motion.div
+              className={`w-9 h-5 rounded-full relative transition-colors duration-300 ${
+                isVegMode ? 'bg-green-500' : 'bg-gray-300'
+              }`}
+            >
+              <motion.div
+                className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-md"
+                animate={{
+                  left: isVegMode ? '18px' : '2px'
+                }}
+                transition={{ type: "spring", stiffness: 500, damping: 30 }}
+              />
+            </motion.div>
+            <span className={`text-xs font-semibold whitespace-nowrap ${
+              isVegMode ? 'text-green-700' : 'text-gray-600'
+            }`}>
+              Veg Mode
+            </span>
+          </motion.button>
+        </div>
         <div className="flex gap-x-3 overflow-x-auto pb-2 px-1 no-scrollbar">
           {handpickedItems.map((item, index) => {
             const quantity = getCartQuantity(item.id);
@@ -232,7 +270,7 @@ export default function MenuPage() {
                     />
                     {/* Food Type Icon */}
                     {item.foodType && (
-                      <div className="absolute top-2 right-2 w-5 h-5 bg-white rounded-sm shadow-md p-0.5">
+                      <div className="absolute top-2 right-2 w-3 h-3 bg-white rounded-sm shadow-md p-0.5">
                         <Image
                           src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
                           alt={item.foodType}
@@ -244,8 +282,13 @@ export default function MenuPage() {
                     {!item.available || menuStatus === 'closed' ? null : (
                       <div className="absolute bottom-2 right-2">
                         {quantity > 0 ? (
-                          <div className="flex items-center gap-2 bg-[#f9105e] rounded-lg py-1.5 px-3 shadow-sm">
-                            <button
+                          <motion.div
+                            className="flex items-center gap-2.5 bg-[#f9105e] rounded-xl py-2 px-3.5 shadow-lg"
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                          >
+                            <motion.button
                               onClick={() => {
                                 if (quantity === 1) {
                                   removeItem(item.id);
@@ -253,24 +296,28 @@ export default function MenuPage() {
                                   updateQuantity(item.id, quantity - 1);
                                 }
                               }}
-                              className="w-3 h-3 flex items-center justify-center"
+                              className="w-4 h-4 flex items-center justify-center"
+                              whileTap={{ scale: 0.85 }}
                             >
-                              <Minus className="w-3 h-3 text-white" />
-                            </button>
-                            <span className="text-white font-bold text-sm">{quantity}</span>
-                            <button
+                              <Minus className="w-4 h-4 text-white font-bold" />
+                            </motion.button>
+                            <span className="text-white font-bold text-base min-w-[16px] text-center">{quantity}</span>
+                            <motion.button
                               onClick={() => updateQuantity(item.id, quantity + 1)}
-                              className="w-3 h-3 flex items-center justify-center"
+                              className="w-4 h-4 flex items-center justify-center"
+                              whileTap={{ scale: 0.85 }}
                             >
-                              <Plus className="w-3 h-3 text-white" />
-                            </button>
-                          </div>
+                              <Plus className="w-4 h-4 text-white font-bold" />
+                            </motion.button>
+                          </motion.div>
                         ) : (
                           <motion.button
                             onClick={() => addItem(item)}
-                            className="bg-white border border-[#f9105e] text-[#f9105e] px-4 py-1.5 rounded-lg font-bold text-sm hover:bg-gray-50 transition-colors shadow-sm"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
+                            className="bg-white border-2 border-[#f9105e] text-[#f9105e] px-5 py-2 rounded-xl font-bold text-base hover:bg-pink-50 transition-colors shadow-lg"
+                            whileHover={{ scale: 1.08 }}
+                            whileTap={{ scale: 0.92 }}
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
                             transition={{ type: "spring", stiffness: 400, damping: 17 }}
                           >
                             ADD
@@ -379,7 +426,7 @@ export default function MenuPage() {
                     />
                     {/* Food Type Icon */}
                     {item.foodType && (
-                      <div className="absolute top-2 right-2 w-5 h-5 bg-white rounded-sm shadow-md p-0.5">
+                      <div className="absolute top-2 right-2 w-3 h-3 bg-white rounded-sm shadow-md p-0.5">
                         <Image
                           src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
                           alt={item.foodType}
@@ -391,8 +438,13 @@ export default function MenuPage() {
                     {!item.available || isDisabled ? null : (
                       <div className="absolute bottom-2 right-2">
                         {quantity > 0 ? (
-                          <div className="flex items-center gap-2 bg-[#f9105e] rounded-lg py-1.5 px-3 shadow-sm">
-                            <button
+                          <motion.div
+                            className="flex items-center gap-2.5 bg-[#f9105e] rounded-xl py-2 px-3.5 shadow-lg"
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                          >
+                            <motion.button
                               onClick={() => {
                                 if (quantity === 1) {
                                   removeItem(item.id);
@@ -400,24 +452,28 @@ export default function MenuPage() {
                                   updateQuantity(item.id, quantity - 1);
                                 }
                               }}
-                              className="w-3 h-3 flex items-center justify-center"
+                              className="w-4 h-4 flex items-center justify-center"
+                              whileTap={{ scale: 0.85 }}
                             >
-                              <Minus className="w-3 h-3 text-white" />
-                            </button>
-                            <span className="text-white font-bold text-sm">{quantity}</span>
-                            <button
+                              <Minus className="w-4 h-4 text-white font-bold" />
+                            </motion.button>
+                            <span className="text-white font-bold text-base min-w-[16px] text-center">{quantity}</span>
+                            <motion.button
                               onClick={() => updateQuantity(item.id, quantity + 1)}
-                              className="w-3 h-3 flex items-center justify-center"
+                              className="w-4 h-4 flex items-center justify-center"
+                              whileTap={{ scale: 0.85 }}
                             >
-                              <Plus className="w-3 h-3 text-white" />
-                            </button>
-                          </div>
+                              <Plus className="w-4 h-4 text-white font-bold" />
+                            </motion.button>
+                          </motion.div>
                         ) : (
                           <motion.button
                             onClick={() => addItem(item)}
-                            className="bg-white border border-[#f9105e] text-[#f9105e] px-4 py-1.5 rounded-lg font-bold text-sm hover:bg-gray-50 transition-colors shadow-sm"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
+                            className="bg-white border-2 border-[#f9105e] text-[#f9105e] px-5 py-2 rounded-xl font-bold text-base hover:bg-pink-50 transition-colors shadow-lg"
+                            whileHover={{ scale: 1.08 }}
+                            whileTap={{ scale: 0.92 }}
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
                             transition={{ type: "spring", stiffness: 400, damping: 17 }}
                           >
                             ADD
@@ -495,6 +551,73 @@ export default function MenuPage() {
         onClose={() => setIsSidebarOpen(false)}
         onLogout={handleLogout}
       />
+
+      {/* Veg Mode Dialog */}
+      {showVegDialog && (
+        <motion.div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setShowVegDialog(false)}
+        >
+          <motion.div
+            className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl"
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.8, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Warning Icon */}
+            <div className="flex justify-center mb-4">
+              <motion.div
+                className="w-20 h-20 rounded-full bg-red-50 flex items-center justify-center"
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
+              >
+                <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center">
+                  <span className="text-4xl text-red-500 font-bold">!</span>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Title */}
+            <h3 className="text-xl font-bold text-gray-900 text-center mb-2">
+              Switch off Veg Mode?
+            </h3>
+
+            {/* Description */}
+            <p className="text-gray-600 text-center mb-6 text-sm">
+              You'll see all menu items, including non-veg dishes from our cafe
+            </p>
+
+            {/* Buttons */}
+            <div className="space-y-3">
+              <motion.button
+                onClick={() => {
+                  setIsVegMode(false);
+                  setShowVegDialog(false);
+                }}
+                className="w-full bg-white text-red-500 py-3 rounded-xl font-semibold text-base border-2 border-red-500 hover:bg-red-50 transition-colors"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                Switch off
+              </motion.button>
+              <motion.button
+                onClick={() => setShowVegDialog(false)}
+                className="w-full bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold text-base hover:bg-gray-200 transition-colors"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                Keep using this mode
+              </motion.button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
     </div>
   );
 }

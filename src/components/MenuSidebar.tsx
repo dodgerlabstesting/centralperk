@@ -109,7 +109,7 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
                     {/* Add More Items */}
                     <button
                       onClick={onClose}
-                      className="w-full bg-black text-white py-3 rounded-xl font-medium flex items-center justify-center space-x-2"
+                      className="w-full bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-900 py-3 rounded-xl font-semibold flex items-center justify-center space-x-2 transition-all duration-200 active:scale-[0.98]"
                     >
                       <Plus className="w-5 h-5" />
                       <span>Add More Items</span>
@@ -158,7 +158,7 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
 
                 {/* Checkout Button */}
                 <Link href="/cart">
-                  <button className="w-full bg-[#ef4372] text-white py-4 rounded-xl font-bold text-lg shadow-[1px_1px_0_#ef4372]">
+                  <button className="w-full bg-gray-900 hover:bg-gray-800 text-white py-4 rounded-xl font-bold text-lg shadow-lg transition-all duration-200 active:scale-[0.98]">
                     Place Order
                   </button>
                 </Link>
@@ -169,18 +169,18 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
             <div className="border-t border-gray-200 p-4 space-y-3">
               <Link
                 href="/orders"
-                className="flex items-center space-x-3 py-2"
+                className="flex items-center space-x-3 py-2 px-2 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 <ClipboardList className="w-5 h-5 text-gray-600" />
-                <span className="text-gray-900">My Orders</span>
+                <span className="text-gray-900 font-medium">My Orders</span>
               </Link>
 
               <button
                 onClick={onLogout}
-                className="flex items-center space-x-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full"
+                className="flex items-center space-x-3 py-2 px-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full"
               >
                 <LogOut className="w-5 h-5" />
-                <span>Logout</span>
+                <span className="font-medium">Logout</span>
               </button>
             </div>
           </motion.div>

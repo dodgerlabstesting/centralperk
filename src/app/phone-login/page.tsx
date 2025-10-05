@@ -15,11 +15,11 @@ export default function PhoneLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [retryCountdown, setRetryCountdown] = useState(0);
-  const [resendCountdown, setResendCountdown] = useState(0);
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [recaptchaVerifier, setRecaptchaVerifier] = useState<RecaptchaVerifier | null>(null);
   const [recaptchaLoading, setRecaptchaLoading] = useState(true);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
 
   // Refs for OTP input boxes
@@ -68,38 +68,48 @@ export default function PhoneLoginPage() {
   useEffect(() => {
     if (isCheckingAuth) return; // Don't initialize reCAPTCHA until auth check is done
 
+    let isMounted = true;
+
     const initRecaptcha = async () => {
       try {
         setRecaptchaLoading(true);
         
         // Wait a bit to ensure DOM is fully rendered
-        await new Promise(resolve => setTimeout(resolve, 200));
+        await new Promise(resolve => setTimeout(resolve, 300));
         
-        // Try invisible reCAPTCHA first
-        try {
-          const verifier = await setupRecaptcha('recaptcha-container', 'invisible');
-          setRecaptchaVerifier(verifier);
-          setError(''); // Clear any previous errors
-        } catch (invisibleError) {
-          console.log('Invisible reCAPTCHA failed, trying visible:', invisibleError);
-          
-          // Fallback to visible reCAPTCHA
-          const verifier = await setupRecaptcha('recaptcha-container', 'normal');
-          setRecaptchaVerifier(verifier);
-          setError(''); // Clear any previous errors
+        if (!isMounted) return;
+        
+        // Setup invisible reCAPTCHA v2 with 10 second timeout
+        const verifier = await setupRecaptcha('recaptcha-container', 10000);
+        
+        if (!isMounted) {
+          verifier.clear();
+          return;
         }
         
-      } catch (error) {
+        setRecaptchaVerifier(verifier);
+        setError(''); // Clear any previous errors
+        
+      } catch (error: any) {
         console.error('Failed to initialize reCAPTCHA:', error);
-        setError('Failed to initialize security verification. Please refresh the page.');
+        if (isMounted) {
+          if (error.message?.includes('timed out')) {
+            setError('Security verification timed out. Please refresh the page and try again.');
+          } else {
+            setError('Failed to initialize security verification. Please refresh the page.');
+          }
+        }
       } finally {
-        setRecaptchaLoading(false);
+        if (isMounted) {
+          setRecaptchaLoading(false);
+        }
       }
     };
 
     initRecaptcha();
 
     return () => {
+      isMounted = false;
       if (recaptchaVerifier) {
         try {
           recaptchaVerifier.clear();
@@ -120,17 +130,6 @@ export default function PhoneLoginPage() {
     }
     return () => clearInterval(interval);
   }, [retryCountdown]);
-
-  // Countdown timer for resend OTP
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (resendCountdown > 0) {
-      interval = setInterval(() => {
-        setResendCountdown((prev) => prev - 1);
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [resendCountdown]);
 
   const formatPhoneNumber = (phone: string) => {
     if (!phone.startsWith('+')) {
@@ -160,9 +159,6 @@ export default function PhoneLoginPage() {
     if (e.key === 'Backspace' && !otp[index] && index > 0) {
       // Focus previous input on backspace if current is empty
       otpRefs.current[index - 1]?.focus();
-    } else if (e.key === 'Enter' && otp.every(digit => digit !== '')) {
-      // Submit OTP if all fields are filled and Enter is pressed
-      handleVerifyOTP();
     }
   };
 
@@ -199,37 +195,10 @@ export default function PhoneLoginPage() {
       const confirmation = await sendOTP(formattedPhone, recaptchaVerifier);
       setConfirmationResult(confirmation);
       setStep('otp');
-      setResendCountdown(30); // Start 30 second countdown
       // Focus first OTP input when step changes
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } catch (err: any) {
       console.error('Error sending OTP:', err);
-
-      // Handle reCAPTCHA Enterprise warning gracefully
-      if (err.message?.includes('Failed to initialize reCAPTCHA Enterprise config') || 
-          err.code === 'auth/argument-error') {
-        console.log('reCAPTCHA issue detected, trying alternative approach');
-        try {
-          // Clear existing verifier
-          if (recaptchaVerifier) {
-            recaptchaVerifier.clear();
-          }
-          
-          // Try to create a new verifier for retry
-          await new Promise(resolve => setTimeout(resolve, 500));
-          const retryVerifier = setupRecaptcha('recaptcha-container-retry', 'normal');
-          const formattedPhone = formatPhoneNumber(phoneNumber);
-          const confirmation = await sendOTP(formattedPhone, retryVerifier);
-          setConfirmationResult(confirmation);
-          setRecaptchaVerifier(retryVerifier); // Update the verifier reference
-          setStep('otp');
-          setResendCountdown(30); // Start 30 second countdown
-          setTimeout(() => otpRefs.current[0]?.focus(), 100);
-          return;
-        } catch (retryErr: any) {
-          console.error('Retry with alternative reCAPTCHA failed:', retryErr);
-        }
-      }
 
       // Handle specific Firebase errors
       if (err.code === 'auth/too-many-requests') {
@@ -301,6 +270,12 @@ export default function PhoneLoginPage() {
           
           saveAuthState(userData, 'customer');
 
+          // Show redirecting state
+          setIsRedirecting(true);
+          
+          // Small delay to show the success state before redirect
+          await new Promise(resolve => setTimeout(resolve, 800));
+          
           // Redirect to menu
           router.push('/menu');
         } else {
@@ -371,12 +346,14 @@ export default function PhoneLoginPage() {
       
       saveAuthState(userData, 'customer');
 
+      // Keep loading state while redirecting
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
       // Redirect to menu
       router.push('/menu');
     } catch (error) {
       console.error('Registration error:', error);
       setError('An error occurred during registration. Please try again.');
-    } finally {
       setLoading(false);
     }
   };
@@ -384,63 +361,6 @@ export default function PhoneLoginPage() {
   const handleKeyPress = (e: React.KeyboardEvent, action: () => void) => {
     if (e.key === 'Enter') {
       action();
-    }
-  };
-
-  const handleResendOTP = async () => {
-    setLoading(true);
-    setError('');
-    setOtp(['', '', '', '', '', '']); // Clear OTP inputs
-
-    try {
-      // If we don't have a verifier or it's not working, try to create a new one
-      let verifierToUse = recaptchaVerifier;
-      
-      if (!verifierToUse) {
-        try {
-          await new Promise(resolve => setTimeout(resolve, 500));
-          verifierToUse = setupRecaptcha('recaptcha-container', 'invisible');
-          setRecaptchaVerifier(verifierToUse);
-        } catch (setupError) {
-          console.error('Failed to setup invisible verifier, trying visible:', setupError);
-          try {
-            verifierToUse = setupRecaptcha('recaptcha-container', 'normal');
-            setRecaptchaVerifier(verifierToUse);
-          } catch (visibleSetupError) {
-            console.error('Failed to setup visible verifier:', visibleSetupError);
-            setError('Please refresh the page and try again.');
-            return;
-          }
-        }
-      }
-
-      const formattedPhone = formatPhoneNumber(phoneNumber);
-      const confirmation = await sendOTP(formattedPhone, verifierToUse);
-      setConfirmationResult(confirmation);
-      setResendCountdown(30); // Restart 30 second countdown
-      // Focus first OTP input after resend
-      setTimeout(() => otpRefs.current[0]?.focus(), 100);
-    } catch (err: any) {
-      console.error('Error resending OTP:', err);
-      
-      // If error is related to reCAPTCHA, try with a different approach
-      if (err.code === 'auth/argument-error' || err.message?.includes('reCAPTCHA')) {
-        try {
-          const newVerifier = setupRecaptcha('recaptcha-container-retry', 'normal');
-          const formattedPhone = formatPhoneNumber(phoneNumber);
-          const confirmation = await sendOTP(formattedPhone, newVerifier);
-          setConfirmationResult(confirmation);
-          setRecaptchaVerifier(newVerifier);
-          setResendCountdown(30); // Restart 30 second countdown
-          setTimeout(() => otpRefs.current[0]?.focus(), 100);
-        } catch (retryErr: any) {
-          setError(retryErr.message || 'Failed to resend OTP. Please refresh and try again.');
-        }
-      } else {
-        setError(err.message || 'Failed to resend OTP. Please try again.');
-      }
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -522,12 +442,12 @@ export default function PhoneLoginPage() {
             <Button
               onClick={handleSendOTP}
               disabled={loading || retryCountdown > 0 || phoneNumber.length !== 10 || recaptchaLoading}
-              className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-2xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+              className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
             >
               {recaptchaLoading ? (
                 <div className="flex items-center justify-center">
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Loading security check...
+                  Preparing login...
                 </div>
               ) : loading ? (
                 <div className="flex items-center justify-center">
@@ -541,9 +461,8 @@ export default function PhoneLoginPage() {
               )}
             </Button>
 
-            {/* reCAPTCHA container - will be visible when challenge is needed */}
-            <div id="recaptcha-container" className="flex justify-center my-4"></div>
-            <div id="recaptcha-container-retry" className="flex justify-center my-4"></div>
+            {/* reCAPTCHA container - invisible v2 */}
+            <div id="recaptcha-container" className="flex justify-center"></div>
           </div>
         ) : step === 'otp' ? (
           <div className="space-y-8 max-w-md mx-auto">
@@ -574,29 +493,12 @@ export default function PhoneLoginPage() {
                     border-2 rounded-xl
                     transition-all duration-200
                     focus:outline-none focus:ring-2 focus:ring-[#7e0bb1] focus:border-[#7e0bb1]
-                    ${digit ? 'border-gray-900 bg-white text-gray-900' : 'border-gray-300 bg-gray-100 text-gray-700'}
-                    ${error && !digit ? 'border-red-300 bg-red-50' : ''}
-                    hover:border-gray-400
+                    ${digit ? 'border-[#7e0bb1] bg-purple-50 text-[#7e0bb1]' : 'border-gray-300 bg-white text-gray-700'}
+                    ${error && !digit ? 'border-red-400 bg-red-50' : ''}
+                    hover:border-[#9c4dc4]
                   `}
                 />
               ))}
-            </div>
-
-            {/* Resend OTP Timer */}
-            <div className="text-left px-2">
-              {resendCountdown > 0 ? (
-                <p className="text-sm text-gray-600">
-                  Resend OTP in <span className="font-semibold text-gray-900">{resendCountdown}s</span>
-                </p>
-              ) : (
-                <button
-                  onClick={handleResendOTP}
-                  disabled={loading}
-                  className="text-sm text-[#7e0bb1] font-semibold hover:text-[#6a0996] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? 'Resending...' : 'Resend OTP'}
-                </button>
-              )}
             </div>
 
             {error && (
@@ -609,6 +511,29 @@ export default function PhoneLoginPage() {
                 </div>
               </div>
             )}
+
+            {/* Verify OTP Button */}
+            <div className="px-2">
+              <Button
+                onClick={handleVerifyOTP}
+                disabled={loading || isRedirecting || otp.some(digit => digit === '')}
+                className="w-full bg-[#7e0bb1] hover:bg-[#6a0996] text-white rounded-xl py-6 text-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+              >
+                {isRedirecting ? (
+                  <div className="flex items-center justify-center">
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                    <span className="animate-pulse">Logging you in...</span>
+                  </div>
+                ) : loading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                    Verifying OTP...
+                  </div>
+                ) : (
+                  'Verify OTP'
+                )}
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="space-y-6 max-w-md mx-auto">
@@ -626,7 +551,7 @@ export default function PhoneLoginPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyPress={(e) => handleKeyPress(e, handleCompleteRegistration)}
-                className="w-full bg-white border-2 border-gray-200 rounded-2xl py-4 px-5 text-base focus-visible:ring-2 focus-visible:ring-[#7e0bb1] focus-visible:border-[#7e0bb1] shadow-sm"
+                className="w-full bg-white border-2 border-gray-200 rounded-xl py-6  px-5 text-base focus-visible:ring-2 focus-visible:ring-[#7e0bb1] focus-visible:border-[#7e0bb1] shadow-sm"
               />
             </div>
 
@@ -643,8 +568,8 @@ export default function PhoneLoginPage() {
             >
               {loading ? (
                 <div className="flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Completing...
+                  <div className="w-6 h-6 border-3 border-white border-t-transparent rounded-full animate-spin mr-3"></div>
+                  <span className="animate-pulse">Completing Registration...</span>
                 </div>
               ) : (
                 'Complete Registration'

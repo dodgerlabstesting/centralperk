@@ -1019,7 +1019,7 @@ export default function MenuEditorPage() {
                     className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 font-medium"
                   >
                     <Save className="w-4 h-4" />
-                    Save Changes
+                    Save
                   </button>
                 </div>
               </div>
