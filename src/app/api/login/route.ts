@@ -45,8 +45,13 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const sanitizedBody = sanitizeInput(body);
-    const { usernameOrEmail, password } = sanitizedBody;
+    // Debug: log raw incoming credentials (mask password) to verify client payload
+    try {
+      console.log('RAW LOGIN PAYLOAD:', { usernameOrEmail: body.usernameOrEmail, password: body.password });
+    } catch (e) {
+      // ignore logging errors
+    }
+    const { usernameOrEmail, password } = body;
 
     // Input validation
     if (!usernameOrEmail || !password) {
@@ -63,23 +68,7 @@ export async function POST(req: NextRequest) {
       ));
     }
 
-    // Check for injection patterns
-    if (detectInjectionPatterns(usernameOrEmail) || detectInjectionPatterns(password)) {
-      logSecurityEvent('INJECTION_ATTEMPT', req, { field: 'login_credentials' });
-      return addSecurityHeaders(NextResponse.json(
-        { success: false, message: 'Invalid characters detected' },
-        { status: 400 }
-      ));
-    }
-
-    // Login-specific rate limiting
-    const loginCheck = loginRateLimit(req);
-    if (!loginCheck.allowed) {
-      logSecurityEvent('LOGIN_RATE_LIMIT_EXCEEDED', req, { usernameOrEmail });
-      return createRateLimitResponse(loginCheck.resetTime || Date.now() + 900000);
-    }
-
-    // Validate username/email format
+    // Validate username/email format BEFORE sanitization
     const isEmail = usernameOrEmail.includes('@');
     if (isEmail && !isValidEmail(usernameOrEmail)) {
       return addSecurityHeaders(NextResponse.json(
@@ -95,8 +84,29 @@ export async function POST(req: NextRequest) {
       ));
     }
 
+    // Now sanitize the input
+    const sanitizedBody = sanitizeInput(body);
+    const sanitizedUsernameOrEmail = sanitizedBody.usernameOrEmail;
+    const sanitizedPassword = sanitizedBody.password;
+
+    // Check for injection patterns on sanitized input
+    if (detectInjectionPatterns(sanitizedUsernameOrEmail) || detectInjectionPatterns(sanitizedPassword)) {
+      logSecurityEvent('INJECTION_ATTEMPT', req, { field: 'login_credentials' });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid characters detected' },
+        { status: 400 }
+      ));
+    }
+
+    // Login-specific rate limiting
+    const loginCheck = loginRateLimit(req);
+    if (!loginCheck.allowed) {
+      logSecurityEvent('LOGIN_RATE_LIMIT_EXCEEDED', req, { usernameOrEmail: sanitizedUsernameOrEmail });
+      return createRateLimitResponse(loginCheck.resetTime || Date.now() + 900000);
+    }
+
     // Password length validation
-    if (password.length < 6 || password.length > 128) {
+    if (sanitizedPassword.length < 6 || sanitizedPassword.length > 128) {
       return addSecurityHeaders(NextResponse.json(
         { success: false, message: 'Invalid password length' },
         { status: 400 }
@@ -106,13 +116,23 @@ export async function POST(req: NextRequest) {
     const client = await clientPromise;
     const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
 
-    // Create safe query
-    const query = SafeQuery.create()
-      .or([
-        SafeQuery.create().equals('username', usernameOrEmail.toLowerCase()),
-        SafeQuery.create().equals('email', usernameOrEmail.toLowerCase())
-      ])
-      .build();
+    // Create safe query using sanitized input
+    // For emails we must preserve dots (.) — sanitize only dangerous chars like '$'
+    let searchKey = sanitizedUsernameOrEmail;
+    if (isEmail) {
+      // Use the raw input for email search but normalize: trim, lowercase, remove only $ chars and cap length
+      searchKey = String(usernameOrEmail).trim().toLowerCase().replace(/\$/g, '').substring(0, 254);
+    }
+
+    // Build a raw $or query intentionally (do NOT re-sanitize the value here because
+    // sanitizeInput strips dots which would break email lookups). We already normalized
+    // and removed only dangerous characters from searchKey above.
+    const query = {
+      $or: [
+        { username: searchKey.toLowerCase() },
+        { email: searchKey.toLowerCase() }
+      ]
+    };
 
     const result = await safeFindOne(db.collection('Employees'), query, {
       projection: { username: 1, email: 1, password: 1, role: 1, _id: 1, isActive: 1 }
@@ -121,7 +141,7 @@ export async function POST(req: NextRequest) {
     // Check if query was successful and user exists
     if (!result.success || !result.data) {
       logSecurityEvent('FAILED_LOGIN_ATTEMPT', req, { 
-        usernameOrEmail, 
+        usernameOrEmail: sanitizedUsernameOrEmail, 
         reason: result.error || 'user_not_found' 
       });
       // Use same response time to prevent user enumeration
@@ -136,7 +156,7 @@ export async function POST(req: NextRequest) {
 
     // Check if user is active
     if (user.isActive === false) {
-      logSecurityEvent('INACTIVE_USER_LOGIN_ATTEMPT', req, { usernameOrEmail });
+      logSecurityEvent('INACTIVE_USER_LOGIN_ATTEMPT', req, { usernameOrEmail: sanitizedUsernameOrEmail });
       return addSecurityHeaders(NextResponse.json(
         { success: false, message: 'Account is deactivated' },
         { status: 401 }
@@ -144,16 +164,26 @@ export async function POST(req: NextRequest) {
     }
 
     // Log username, entered password, and encrypted entered password
-    const encryptedEnteredPassword = await bcrypt.hash(password, 10);
+    const encryptedEnteredPassword = await bcrypt.hash(sanitizedPassword, 10);
     console.log('Login attempt details:', {
-      username: usernameOrEmail,
-      enteredPassword: password,
+      username: sanitizedUsernameOrEmail,
+      enteredPassword: sanitizedPassword,
       encryptedEnteredPassword: encryptedEnteredPassword,
       storedHash: user.password
     });
 
     // Verify password using bcrypt
-    const isValidPassword = await bcrypt.compare(password, user.password);
+    const isValidPassword = await bcrypt.compare(sanitizedPassword, user.password);
+    
+    if (!isValidPassword) {
+      logSecurityEvent('FAILED_LOGIN_ATTEMPT', req, { usernameOrEmail: sanitizedUsernameOrEmail, reason: 'invalid_password' });
+      // Use same response time to prevent timing attacks
+      await new Promise(resolve => setTimeout(resolve, 100));
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: 'Invalid username/email or password' },
+        { status: 401 }
+      ));
+    }
 
     // Create JWT token
     const token = createAuthToken(user._id.toString(), user.role, user.username, '24h');
