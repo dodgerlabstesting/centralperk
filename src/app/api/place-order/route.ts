@@ -82,9 +82,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Generate secure ID
-    const orderId = generateSecureId('ORD');
-
     // Kolkata time/date
     const now = new Date();
     const kolkataTime = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' });
@@ -92,6 +89,16 @@ export async function POST(req: NextRequest) {
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
     const kolkataDate = `${year}-${month}-${day}`;
+
+    // Generate simple cafe-friendly order ID: ORD-DDMMYY-A1B2 (e.g., ORD-051025-K7M3)
+    const dateStr = day + month + year.toString().slice(-2);
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // Excluded I, O to avoid confusion with 1, 0
+    const randomCode = 
+      chars.charAt(Math.floor(Math.random() * chars.length)) +
+      Math.floor(Math.random() * 10) +
+      chars.charAt(Math.floor(Math.random() * chars.length)) +
+      Math.floor(Math.random() * 10);
+    const orderId = `ORD-${dateStr}-${randomCode}`;
 
     // Calculate server-side total to prevent manipulation
     let calculatedTotal = 0;

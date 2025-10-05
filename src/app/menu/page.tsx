@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
 import { MenuItem, MenuCategory } from '@/data/menu';
-import { Search, SearchX, Plus, Minus, ShoppingCart, Frown, LogOut, Menu as MenuIcon, Clock, Zap } from 'lucide-react';
+import { Search, SearchX, Plus, Minus, ShoppingCart, Frown, LogOut, Menu as MenuIcon, Clock, Zap, Coffee, Hamburger } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -112,12 +112,15 @@ export default function MenuPage() {
   // Show loading state
   if (isMenuLoading) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="flex items-center justify-center h-screen">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-            <p className="text-gray-600 text-sm">Loading menu...</p>
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="relative w-20 h-20 mx-auto mb-4">
+            <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
+            <div className="absolute inset-0 border-4 border-gray-900 rounded-full border-t-transparent animate-spin"></div>
+            <Hamburger className="absolute inset-0 m-auto w-8 h-8 text-gray-900" />
           </div>
+          <p className="text-gray-900 font-semibold">Loading your menu...</p>
+          <p className="text-gray-500 text-sm mt-1">Please wait</p>
         </div>
       </div>
     );
@@ -151,7 +154,7 @@ export default function MenuPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#e4e9f3]">
+    <div className={`min-h-screen ${searchTerm ? 'bg-white' : 'bg-[#e4e9f3]'}`}>
       <div className="bg-[#fcddb1] sticky top-0 z-10">
         <div className="flex items-center justify-between px-4 py-4">
           <div className="flex items-center space-x-2">
@@ -192,330 +195,345 @@ export default function MenuPage() {
         </div>
       </div>
 
-      {/* Banner Section */}
-      <div
-        className="h-48 bg-cover bg-bottom bg-no-repeat object-contain relative"
-        style={{
-          backgroundImage: "url('/menubanner.png')"
-        }}
-      >
-      </div>
-
-      <div className="px-3 py-4 bg-white">
-        <div className="flex items-center justify-between mb-4 px-1">
-          <h2 className="text-xl font-bold text-gray-900">Handpicked For You!</h2>
-          
-          {/* Veg Mode Toggle */}
-          <motion.button
-            onClick={() => {
-              if (isVegMode) {
-                setShowVegDialog(true);
-              } else {
-                setIsVegMode(true);
-              }
-            }}
-            className="flex items-center gap-2"
-            whileTap={{ scale: 0.95 }}
-          >
-            <motion.div
-              className={`w-9 h-5 rounded-full relative transition-colors duration-300 ${
-                isVegMode ? 'bg-green-500' : 'bg-gray-300'
-              }`}
-            >
-              <motion.div
-                className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-md"
-                animate={{
-                  left: isVegMode ? '18px' : '2px'
-                }}
-                transition={{ type: "spring", stiffness: 500, damping: 30 }}
-              />
-            </motion.div>
-            <span className={`text-xs font-semibold whitespace-nowrap ${
-              isVegMode ? 'text-green-700' : 'text-gray-600'
-            }`}>
-              Veg Mode
-            </span>
-          </motion.button>
+      {/* Banner Section - Hide when searching */}
+      {!searchTerm && (
+        <div
+          className="h-48 bg-cover bg-bottom bg-no-repeat object-contain relative"
+          style={{
+            backgroundImage: "url('/menubanner.png')"
+          }}
+        >
         </div>
-        <div className="flex gap-x-3 overflow-x-auto pb-2 px-1 no-scrollbar">
-          {handpickedItems.map((item, index) => {
-            const quantity = getCartQuantity(item.id);
-            const originalPrice = Math.floor(Number(item.price) * 2.5);
-            const savings = originalPrice - Number(item.price);
+      )}
 
-            return (
-              <motion.div
-                key={`handpicked-${item.id}`}
-                className="flex-shrink-0 w-[164px] bg-white rounded-[10px] p-1 relative"
-                whileHover={{ scale: 1.02 }}
-              >
-                {!item.available || menuStatus === 'closed' ? (
-                  <>
-                    <div className="absolute inset-0 bg-white/50 rounded-[10px] z-[1]"></div>
-                    <div className="absolute top-[8px] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#f3f5f7] text-[#586274] border-[0.5px] border-[#dfe4ec] rounded-b-md px-1 py-0.5 text-xs font-medium whitespace-nowrap z-[2]">
-                      Sold out
-                    </div>
-                  </>
-                ) : null}
+      {/* Handpicked For You - Hide when searching */}
+      {!searchTerm && (
+        <div className="px-3 py-4 bg-white">
+          <div className="flex items-center justify-between mb-4 px-1">
+            <h2 className="text-xl font-bold text-gray-900">Handpicked For You!</h2>
 
-                {/* Image Wrapper */}
-                <div className="relative overflow-hidden rounded-lg">
-                  <div className="w-full aspect-square relative">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover rounded-lg"
-                      sizes="164px"
-                    />
-                    {/* Food Type Icon */}
-                    {item.foodType && (
-                      <div className="absolute top-2 right-2 w-3 h-3 bg-white rounded-sm shadow-md p-0.5">
-                        <Image
-                          src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
-                          alt={item.foodType}
-                          fill
-                          className="object-contain"
-                        />
-                      </div>
-                    )}
-                    {!item.available || menuStatus === 'closed' ? null : (
-                      <div className="absolute bottom-2 right-2">
-                        {quantity > 0 ? (
-                          <motion.div
-                            className="flex items-center gap-2.5 bg-[#f9105e] rounded-xl py-2 px-3.5 shadow-lg"
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                          >
-                            <motion.button
-                              onClick={() => {
-                                if (quantity === 1) {
-                                  removeItem(item.id);
-                                } else {
-                                  updateQuantity(item.id, quantity - 1);
-                                }
-                              }}
-                              className="w-4 h-4 flex items-center justify-center"
-                              whileTap={{ scale: 0.85 }}
-                            >
-                              <Minus className="w-4 h-4 text-white font-bold" />
-                            </motion.button>
-                            <span className="text-white font-bold text-base min-w-[16px] text-center">{quantity}</span>
-                            <motion.button
-                              onClick={() => updateQuantity(item.id, quantity + 1)}
-                              className="w-4 h-4 flex items-center justify-center"
-                              whileTap={{ scale: 0.85 }}
-                            >
-                              <Plus className="w-4 h-4 text-white font-bold" />
-                            </motion.button>
-                          </motion.div>
-                        ) : (
-                          <motion.button
-                            onClick={() => addItem(item)}
-                            className="bg-white border-2 border-[#f9105e] text-[#f9105e] px-5 py-2 rounded-xl font-bold text-base hover:bg-pink-50 transition-colors shadow-lg"
-                            whileHover={{ scale: 1.08 }}
-                            whileTap={{ scale: 0.92 }}
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                          >
-                            ADD
-                          </motion.button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="pt-2 pb-1 px-1">
-                  {/* Price Section */}
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="text-base font-bold text-gray-900">
-                      <span className="text-xs">₹</span>{item.price}
-                    </p>
-                    <p className="text-xs text-gray-400 line-through">
-                      <span className="text-[10px]">₹</span>{originalPrice}
-                    </p>
-                  </div>
-
-                  {/* Savings */}
-                  <div className="flex items-center gap-1 mb-2">
-                    <span className="text-[11px] text-green-600 font-medium">SAVE</span>
-                    <span className="text-[11px] text-green-600 font-medium">₹{savings}</span>
-                  </div>
-
-                  {/* Pack Size */}
-                  <div className="text-xs text-gray-500 mb-1">
-                    <span>{item.category}</span>
-                  </div>
-
-                  {/* Product Name */}
-                  <div className="text-sm font-medium text-gray-900 line-clamp-2">
-                    {item.name}
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* What's On Your Mind */}
-      <div className="px-4 py-6 mt-2 bg-white">
-        <h2 className="text-xl font-bold text-gray-900 mb-6 text-center sm:text-left">What's On Your Mind?</h2>
-        <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-          {categoryQuickAccess.map((category) => (
+            {/* Veg Mode Toggle */}
             <motion.button
-              key={category.id}
-              onClick={() => setSelectedCategory(category.id)}
-              className="flex flex-col items-center group p-2 rounded-2xl"
-              whileHover={{ scale: 1.08 }}
+              onClick={() => {
+                if (isVegMode) {
+                  setShowVegDialog(true);
+                } else {
+                  setIsVegMode(true);
+                }
+              }}
+              className="flex items-center gap-2"
               whileTap={{ scale: 0.95 }}
             >
-              <div className="w-28 h-28 sm:w-28 sm:h-28 md:w-32 md:h-32 flex items-center justify-center mb-3">
-                <Image
-                  src={category.image}
-                  alt={category.name}
-                  width={128}
-                  height={128}
-                  className="w-28 h-28 sm:w-20 sm:h-20 md:w-24 md:h-24 object-contain group-hover:scale-110 transition-transform duration-300"
-                  priority
-                />
-              </div>
-            </motion.button>
-          ))}
-        </div>
-      </div>
-
-      {/* Bestsellers */}
-      <div className="px-3 py-4 bg-white mt-2">
-        <h2 className="text-xl font-bold text-gray-900 mb-4 px-1">Bestsellers</h2>
-        <div className="grid grid-cols-2 gap-y-4 gap-x-3 place-items-center md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-          {filteredItems.map((item) => {
-            const quantity = getCartQuantity(item.id);
-            const isDisabled = menuStatus === 'closed';
-            const originalPrice = Math.floor(Number(item.price) * 2.5);
-            const savings = originalPrice - Number(item.price);
-
-            return (
               <motion.div
-                key={`bestseller-${item.id}`}
-                className="w-[164px] bg-white rounded-[10px] p-1 relative"
-                whileHover={{ scale: 1.02 }}
+                className={`w-9 h-5 rounded-full relative transition-colors duration-300 ${isVegMode ? 'bg-green-500' : 'bg-gray-300'
+                  }`}
               >
-                {!item.available || isDisabled ? (
-                  <>
-                    <div className="absolute inset-0 bg-white/50 rounded-[10px] z-[1]"></div>
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#f3f5f7] text-[#586274] border-[0.5px] border-[#dfe4ec] rounded-b-md px-1 py-0.5 text-xs font-medium whitespace-nowrap z-[2]">
-                      Sold out
-                    </div>
-                  </>
-                ) : null}
-
-                {/* Image Wrapper */}
-                <div className="relative overflow-hidden rounded-lg">
-                  <div className="w-full aspect-square relative">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover rounded-lg"
-                      sizes="164px"
-                    />
-                    {/* Food Type Icon */}
-                    {item.foodType && (
-                      <div className="absolute top-2 right-2 w-3 h-3 bg-white rounded-sm shadow-md p-0.5">
-                        <Image
-                          src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
-                          alt={item.foodType}
-                          fill
-                          className="object-contain"
-                        />
-                      </div>
-                    )}
-                    {!item.available || isDisabled ? null : (
-                      <div className="absolute bottom-2 right-2">
-                        {quantity > 0 ? (
-                          <motion.div
-                            className="flex items-center gap-2.5 bg-[#f9105e] rounded-xl py-2 px-3.5 shadow-lg"
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                          >
-                            <motion.button
-                              onClick={() => {
-                                if (quantity === 1) {
-                                  removeItem(item.id);
-                                } else {
-                                  updateQuantity(item.id, quantity - 1);
-                                }
-                              }}
-                              className="w-4 h-4 flex items-center justify-center"
-                              whileTap={{ scale: 0.85 }}
-                            >
-                              <Minus className="w-4 h-4 text-white font-bold" />
-                            </motion.button>
-                            <span className="text-white font-bold text-base min-w-[16px] text-center">{quantity}</span>
-                            <motion.button
-                              onClick={() => updateQuantity(item.id, quantity + 1)}
-                              className="w-4 h-4 flex items-center justify-center"
-                              whileTap={{ scale: 0.85 }}
-                            >
-                              <Plus className="w-4 h-4 text-white font-bold" />
-                            </motion.button>
-                          </motion.div>
-                        ) : (
-                          <motion.button
-                            onClick={() => addItem(item)}
-                            className="bg-white border-2 border-[#f9105e] text-[#f9105e] px-5 py-2 rounded-xl font-bold text-base hover:bg-pink-50 transition-colors shadow-lg"
-                            whileHover={{ scale: 1.08 }}
-                            whileTap={{ scale: 0.92 }}
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                          >
-                            ADD
-                          </motion.button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="pt-2 pb-1 px-1">
-                  {/* Price Section */}
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="text-base font-bold text-gray-900">
-                      <span className="text-xs">₹</span>{item.price}
-                    </p>
-                    <p className="text-xs text-gray-400 line-through">
-                      <span className="text-[10px]">₹</span>{originalPrice}
-                    </p>
-                  </div>
-
-                  {/* Savings */}
-                  <div className="flex items-center gap-1 mb-2">
-                    <span className="text-[11px] text-green-600 font-medium">SAVE</span>
-                    <span className="text-[11px] text-green-600 font-medium">₹{savings}</span>
-                  </div>
-
-                  {/* Pack Size */}
-                  <div className="text-xs text-gray-500 mb-1">
-                    <span>{item.category}</span>
-                  </div>
-
-                  {/* Product Name */}
-                  <div className="text-sm font-medium text-gray-900 line-clamp-2">
-                    {item.name}
-                  </div>
-                </div>
+                <motion.div
+                  className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-md"
+                  animate={{
+                    left: isVegMode ? '18px' : '2px'
+                  }}
+                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                />
               </motion.div>
-            );
-          })}
+              <span className={`text-xs font-semibold whitespace-nowrap ${isVegMode ? 'text-green-700' : 'text-gray-600'
+                }`}>
+                Veg Mode
+              </span>
+            </motion.button>
+          </div>
+          <div className="flex gap-x-3 overflow-x-auto pb-2 px-1 no-scrollbar">
+            {handpickedItems.map((item, index) => {
+              const quantity = getCartQuantity(item.id);
+              const originalPrice = Math.floor(Number(item.price) * 2.5);
+              const savings = originalPrice - Number(item.price);
+
+              return (
+                <motion.div
+                  key={`handpicked-${item.id}`}
+                  className="flex-shrink-0 w-[164px] bg-white rounded-[10px] p-1 relative"
+                  whileHover={{ scale: 1.02 }}
+                >
+                  {!item.available || menuStatus === 'closed' ? (
+                    <>
+                      <div className="absolute inset-0 bg-white/50 rounded-[10px] z-[1]"></div>
+                      <div className="absolute top-[8px] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#f3f5f7] text-[#586274] border-[0.5px] border-[#dfe4ec] rounded-b-md px-1 py-0.5 text-xs font-medium whitespace-nowrap z-[2]">
+                        Sold out
+                      </div>
+                    </>
+                  ) : null}
+
+                  {/* Image Wrapper */}
+                  <div className="relative overflow-hidden rounded-lg">
+                    <div className="w-full aspect-square relative">
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        className="object-cover rounded-lg"
+                        sizes="164px"
+                      />
+                      {/* Food Type Icon */}
+                      {item.foodType && (
+                        <div className="absolute top-2 right-2 w-3 h-3 bg-white rounded-sm shadow-md p-0.5">
+                          <Image
+                            src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                            alt={item.foodType}
+                            fill
+                            className="object-contain"
+                          />
+                        </div>
+                      )}
+                      {!item.available || menuStatus === 'closed' ? null : (
+                        <div className="absolute bottom-2 right-2">
+                          {quantity > 0 ? (
+                            <motion.div
+                              className="flex items-center gap-2.5 bg-[#f9105e] rounded-xl py-2 px-3.5 shadow-lg"
+                              initial={{ scale: 0 }}
+                              animate={{ scale: 1 }}
+                              transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                            >
+                              <motion.button
+                                onClick={() => {
+                                  if (quantity === 1) {
+                                    removeItem(item.id);
+                                  } else {
+                                    updateQuantity(item.id, quantity - 1);
+                                  }
+                                }}
+                                className="w-4 h-4 flex items-center justify-center"
+                                whileTap={{ scale: 0.85 }}
+                              >
+                                <Minus className="w-4 h-4 text-white font-bold" />
+                              </motion.button>
+                              <span className="text-white font-bold text-base min-w-[16px] text-center">{quantity}</span>
+                              <motion.button
+                                onClick={() => updateQuantity(item.id, quantity + 1)}
+                                className="w-4 h-4 flex items-center justify-center"
+                                whileTap={{ scale: 0.85 }}
+                              >
+                                <Plus className="w-4 h-4 text-white font-bold" />
+                              </motion.button>
+                            </motion.div>
+                          ) : (
+                            <motion.button
+                              onClick={() => addItem(item)}
+                              className="bg-white border-2 border-[#f9105e] text-[#f9105e] px-5 py-2 rounded-xl font-bold text-base hover:bg-pink-50 transition-colors shadow-lg"
+                              whileHover={{ scale: 1.08 }}
+                              whileTap={{ scale: 0.92 }}
+                              initial={{ opacity: 0, scale: 0.8 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                            >
+                              ADD
+                            </motion.button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="pt-2 pb-1 px-1">
+                    {/* Price Section */}
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-base font-bold text-gray-900">
+                        <span className="text-xs">₹</span>{item.price}
+                      </p>
+                      <p className="text-xs text-gray-400 line-through">
+                        <span className="text-[10px]">₹</span>{originalPrice}
+                      </p>
+                    </div>
+
+                    {/* Savings */}
+                    <div className="flex items-center gap-1 mb-2">
+                      <span className="text-[11px] text-green-600 font-medium">SAVE</span>
+                      <span className="text-[11px] text-green-600 font-medium">₹{savings}</span>
+                    </div>
+
+                    {/* Pack Size */}
+                    <div className="text-xs text-gray-500 mb-1">
+                      <span>{item.category}</span>
+                    </div>
+
+                    {/* Product Name */}
+                    <div className="text-sm font-medium text-gray-900 line-clamp-2">
+                      {item.name}
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
+      )}
+
+      {/* What's On Your Mind - Hide when searching */}
+      {!searchTerm && (
+        <div className="px-4 py-6 mt-2 bg-white">
+          <h2 className="text-xl font-bold text-gray-900 mb-6 text-center sm:text-left">What's On Your Mind?</h2>
+          <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
+            {categoryQuickAccess.map((category) => (
+              <motion.button
+                key={category.id}
+                onClick={() => setSelectedCategory(category.id)}
+                className="flex flex-col items-center group p-2 rounded-2xl"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <div className="w-28 h-28 sm:w-28 sm:h-28 md:w-32 md:h-32 flex items-center justify-center mb-3">
+                  <Image
+                    src={category.image}
+                    alt={category.name}
+                    width={128}
+                    height={128}
+                    className="w-28 h-28 sm:w-20 sm:h-20 md:w-24 md:h-24 object-contain group-hover:scale-110 transition-transform duration-300"
+                    priority
+                  />
+                </div>
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Menu Items - Show as "Search Results" when searching, otherwise "Bestsellers" */}
+      <div className="px-3 py-4 bg-white mt-2">
+        <h2 className="text-xl font-bold text-gray-900 mb-4 px-1">
+          {searchTerm ? `Search Results (${filteredItems.length})` : 'Bestsellers'}
+        </h2>
+        {filteredItems.length === 0 && searchTerm ? (
+          <div className="text-center py-12">
+            <Frown className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-700 mb-2">No items found</h3>
+            <p className="text-gray-500 text-sm">Try searching with different keywords</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-y-4 gap-x-3 place-items-center md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+            {filteredItems.map((item) => {
+              const quantity = getCartQuantity(item.id);
+              const isDisabled = menuStatus === 'closed';
+              const originalPrice = Math.floor(Number(item.price) * 2.5);
+              const savings = originalPrice - Number(item.price);
+
+              return (
+                <motion.div
+                  key={`bestseller-${item.id}`}
+                  className="w-[164px] bg-white rounded-[10px] p-1 relative"
+                  whileHover={{ scale: 1.02 }}
+                >
+                  {!item.available || isDisabled ? (
+                    <>
+                      <div className="absolute inset-0 bg-white/50 rounded-[10px] z-[1]"></div>
+                      <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#f3f5f7] text-[#586274] border-[0.5px] border-[#dfe4ec] rounded-b-md px-1 py-0.5 text-xs font-medium whitespace-nowrap z-[2]">
+                        Sold out
+                      </div>
+                    </>
+                  ) : null}
+
+                  {/* Image Wrapper */}
+                  <div className="relative overflow-hidden rounded-lg">
+                    <div className="w-full aspect-square relative">
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        className="object-cover rounded-lg"
+                        sizes="164px"
+                      />
+                      {/* Food Type Icon */}
+                      {item.foodType && (
+                        <div className="absolute top-2 right-2 w-3 h-3 bg-white rounded-sm shadow-md p-0.5">
+                          <Image
+                            src={`/${item.foodType === 'non-veg' ? 'nonveg' : item.foodType}.png`}
+                            alt={item.foodType}
+                            fill
+                            className="object-contain"
+                          />
+                        </div>
+                      )}
+                      {!item.available || isDisabled ? null : (
+                        <div className="absolute bottom-2 right-2">
+                          {quantity > 0 ? (
+                            <motion.div
+                              className="flex items-center gap-2.5 bg-[#f9105e] rounded-xl py-2 px-3.5 shadow-lg"
+                              initial={{ scale: 0 }}
+                              animate={{ scale: 1 }}
+                              transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                            >
+                              <motion.button
+                                onClick={() => {
+                                  if (quantity === 1) {
+                                    removeItem(item.id);
+                                  } else {
+                                    updateQuantity(item.id, quantity - 1);
+                                  }
+                                }}
+                                className="w-4 h-4 flex items-center justify-center"
+                                whileTap={{ scale: 0.85 }}
+                              >
+                                <Minus className="w-4 h-4 text-white font-bold" />
+                              </motion.button>
+                              <span className="text-white font-bold text-base min-w-[16px] text-center">{quantity}</span>
+                              <motion.button
+                                onClick={() => updateQuantity(item.id, quantity + 1)}
+                                className="w-4 h-4 flex items-center justify-center"
+                                whileTap={{ scale: 0.85 }}
+                              >
+                                <Plus className="w-4 h-4 text-white font-bold" />
+                              </motion.button>
+                            </motion.div>
+                          ) : (
+                            <motion.button
+                              onClick={() => addItem(item)}
+                              className="bg-white border-2 border-[#f9105e] text-[#f9105e] px-5 py-2 rounded-xl font-bold text-base hover:bg-pink-50 transition-colors shadow-lg"
+                              whileHover={{ scale: 1.08 }}
+                              whileTap={{ scale: 0.92 }}
+                              initial={{ opacity: 0, scale: 0.8 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                            >
+                              ADD
+                            </motion.button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="pt-2 pb-1 px-1">
+                    {/* Price Section */}
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-base font-bold text-gray-900">
+                        <span className="text-xs">₹</span>{item.price}
+                      </p>
+                      <p className="text-xs text-gray-400 line-through">
+                        <span className="text-[10px]">₹</span>{originalPrice}
+                      </p>
+                    </div>
+
+                    {/* Savings */}
+                    <div className="flex items-center gap-1 mb-2">
+                      <span className="text-[11px] text-green-600 font-medium">SAVE</span>
+                      <span className="text-[11px] text-green-600 font-medium">₹{savings}</span>
+                    </div>
+
+                    {/* Pack Size */}
+                    <div className="text-xs text-gray-500 mb-1">
+                      <span>{item.category}</span>
+                    </div>
+
+                    {/* Product Name */}
+                    <div className="text-sm font-medium text-gray-900 line-clamp-2">
+                      {item.name}
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
 

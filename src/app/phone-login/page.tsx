@@ -582,12 +582,11 @@ export default function PhoneLoginPage() {
         <div className="text-center mt-10 px-4 max-w-md mx-auto">
           <p className="text-sm text-gray-600 leading-relaxed">
             By continuing, you agree to our{' '}
-            <button className="text-[#7e0bb1] font-semibold hover:underline">
-              Terms of Use
-            </button>{' '}
-            &{' '}
-            <button className="text-[#7e0bb1] font-semibold hover:underline">
-              Privacy Policy
+            <button 
+              onClick={() => router.push('/terms')}
+              className="text-[#7e0bb1] font-semibold hover:underline"
+            >
+              Terms and Conditions
             </button>
           </p>
         </div>

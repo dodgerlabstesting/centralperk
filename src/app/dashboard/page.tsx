@@ -265,7 +265,7 @@ export default function DashboardPage() {
                   { label: 'Total Orders', value: todayOrders, icon: Package, color: 'bg-blue-600' },
                   { label: 'Pending', value: pendingOrders, icon: Clock, color: 'bg-yellow-500' },
                   { label: 'Completed', value: completedOrders, icon: CheckCircle2, color: 'bg-green-600' },
-                  { label: 'Revenue', value: `₹${totalRevenue.toFixed(2)}`, icon: DollarSign, color: 'bg-purple-600' }
+                  { label: 'Revenue', value: `₹${totalRevenue.toFixed(0)}`, icon: DollarSign, color: 'bg-purple-600' }
                 ].map((stat, index) => {
                   const IconComponent = stat.icon;
                   return (

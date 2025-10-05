@@ -36,7 +36,7 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
                 <button onClick={onClose} className="p-1">
                   <X className="w-6 h-6 text-gray-600" />
                 </button>
-                <h1 className="text-lg font-bold text-gray-900">Cart</h1>
+                <h1 className="text-lg font-bold text-gray-900">My Cart</h1>
               </div>
             </div>
 
@@ -159,7 +159,7 @@ export default function MenuSidebar({ isOpen, onClose, onLogout }: MenuSidebarPr
                 {/* Checkout Button */}
                 <Link href="/cart">
                   <button className="w-full bg-gray-900 hover:bg-gray-800 text-white py-4 rounded-xl font-bold text-lg shadow-lg transition-all duration-200 active:scale-[0.98]">
-                    Place Order
+                    Proceed to Checkout
                   </button>
                 </Link>
               </div>

@@ -24,7 +24,6 @@ export default function CartPage() {
   const { state, updateQuantity, removeItem, clearCart } = useCart();
   const router = useRouter();
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
-  const [showOrderPlaced, setShowOrderPlaced] = useState(false);
 
   const handleQuantityChange = (id: string, newQuantity: number) => {
     if (newQuantity <= 0) {
@@ -80,13 +79,6 @@ export default function CartPage() {
       console.log(data);
       
       if (data.success) {
-        // Show success animation
-        setShowOrderPlaced(true);
-
-        // Play notification sound
-        const audio = new Audio('/notification.mp3');
-        audio.play().catch(err => console.log('Audio play failed:', err));
-
         // Save order summary to localStorage for the summary page (with images)
         if (typeof window !== 'undefined') {
           localStorage.setItem('orderSummary', JSON.stringify({
@@ -98,11 +90,12 @@ export default function CartPage() {
           }));
         }
 
-        // Wait for 2 seconds to show the GIF
+        // Navigate first, then clear cart after navigation starts
+        router.replace('/order-summary');
+        // Small delay to ensure navigation has started before clearing cart
         setTimeout(() => {
           clearCart();
-          router.replace('/order-summary');
-        }, 2000);
+        }, 100);
       } else {
         setIsPlacingOrder(false);
         alert(data.message || 'Failed to place order. Please try again.');
@@ -114,7 +107,8 @@ export default function CartPage() {
     }
   };
 
-  if (state.items.length === 0) {
+  // Don't show empty cart state while placing order
+  if (state.items.length === 0 && !isPlacingOrder) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-white">
         <div className="text-center max-w-sm w-full">
@@ -144,23 +138,25 @@ export default function CartPage() {
 
   return (
     <>
-      {/* Order Placed Modal */}
-      {showOrderPlaced && (
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl">
-            <div className="relative mb-4">
-              <img 
-                src="/orderplaced.gif" 
-                alt="Order Placed" 
-                className="w-48 h-48 mx-auto"
-              />
+      {/* Loading Overlay - Shows during order placement */}
+      {isPlacingOrder && (
+        <div className="fixed inset-0 bg-white backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="text-center">
+            <div className="relative w-24 h-24 mx-auto mb-6">
+              {/* Outer spinning ring */}
+              <div className="absolute inset-0 border-4 border-gray-100 rounded-full"></div>
+              <div className="absolute inset-0 border-4 border-emerald-500 rounded-full border-t-transparent animate-spin"></div>
+              {/* Inner pulsing circle */}
+              <div className="absolute inset-0 m-auto w-16 h-16 bg-emerald-50 rounded-full animate-pulse"></div>
+              {/* Coffee icon */}
+              <Coffee className="absolute inset-0 m-auto w-10 h-10 text-emerald-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Placed Successfully!</h2>
-            <p className="text-gray-600 mb-4">Your order is being prepared</p>
-            <div className="flex items-center justify-center space-x-2">
-              <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce"></div>
-              <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-              <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Placing Your Order</h3>
+            <p className="text-gray-600 text-sm mb-4">Please wait while we process your order...</p>
+            <div className="flex items-center justify-center space-x-1.5">
+              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce"></div>
+              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
             </div>
           </div>
         </div>

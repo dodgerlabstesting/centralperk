@@ -51,8 +51,12 @@ export default function BaristaDashboardPage() {
   const [prevOrderIds, setPrevOrderIds] = useState<string[]>([]);
   const [currentSlides, setCurrentSlides] = useState<Record<string, number>>({});
   
-  // Search state
-  const [searchId, setSearchId] = useState('');
+  // Search and filter state
+  const [searchTerm, setSearchTerm] = useState('');
+  const [timeFilter, setTimeFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening' | 'custom'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'payment_verification_pending' | 'pending' | 'ready' | 'delivered'>('all');
+  const [customTimeRange, setCustomTimeRange] = useState({ start: '', end: '' });
+  const [showFilters, setShowFilters] = useState(false);
   
   const router = useRouter();
 
@@ -164,19 +168,67 @@ export default function BaristaDashboardPage() {
     .filter(order => order.status === 'delivered')
     .sort(compareDateTime);
 
-  // Apply search filter to the selected tab's orders
+  // Helper function to check if time is in range
+  const isTimeInRange = (orderTime: string, rangeStart: string, rangeEnd: string) => {
+    const parseTime = (timeStr: string) => {
+      const [time, modifier] = timeStr.split(' ');
+      let [hours, minutes] = time.split(':').map(Number);
+      
+      if (modifier === 'PM' && hours !== 12) hours += 12;
+      if (modifier === 'AM' && hours === 12) hours = 0;
+      
+      return hours * 60 + minutes;
+    };
+
+    const orderMinutes = parseTime(orderTime);
+    const startMinutes = parseTime(rangeStart);
+    const endMinutes = parseTime(rangeEnd);
+    
+    return orderMinutes >= startMinutes && orderMinutes <= endMinutes;
+  };
+
+  // Apply search, time, and status filters to the selected tab's orders
   const filteredOrders = useMemo(() => {
     const baseOrders = selectedTab === 'pending' ? pendingOrders : deliveredOrders;
     
-    if (!searchId.trim()) {
-      return baseOrders;
+    let filtered = baseOrders;
+    
+    // Apply search filter (Order ID or Customer Name)
+    if (searchTerm.trim()) {
+      filtered = filtered.filter(order => 
+        order.id.toString().toLowerCase().includes(searchTerm.toLowerCase()) ||
+        order.customerName.toLowerCase().includes(searchTerm.toLowerCase())
+      );
     }
     
-    return baseOrders.filter(order => 
-      // Convert order.id to string for comparison with search term
-      order.id.toString().includes(searchId.trim())
-    );
-  }, [selectedTab, pendingOrders, deliveredOrders, searchId]);
+    // Apply status filter
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(order => order.status === statusFilter);
+    }
+    
+    // Apply time filter
+    if (timeFilter !== 'all') {
+      filtered = filtered.filter(order => {
+        switch (timeFilter) {
+          case 'morning':
+            return isTimeInRange(order.time, '6:00 AM', '11:59 AM');
+          case 'afternoon':
+            return isTimeInRange(order.time, '12:00 PM', '4:59 PM');
+          case 'evening':
+            return isTimeInRange(order.time, '5:00 PM', '11:59 PM');
+          case 'custom':
+            if (customTimeRange.start && customTimeRange.end) {
+              return isTimeInRange(order.time, customTimeRange.start, customTimeRange.end);
+            }
+            return true;
+          default:
+            return true;
+        }
+      });
+    }
+    
+    return filtered;
+  }, [selectedTab, pendingOrders, deliveredOrders, searchTerm, statusFilter, timeFilter, customTimeRange]);
 
   const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
     setLoadingOrderId(orderId);
@@ -221,7 +273,21 @@ export default function BaristaDashboardPage() {
   };
 
   const clearSearch = () => {
-    setSearchId('');
+    setSearchTerm('');
+  };
+
+  const clearFilters = () => {
+    setSearchTerm('');
+    setTimeFilter('all');
+    setStatusFilter('all');
+    setCustomTimeRange({ start: '', end: '' });
+  };
+
+  const getActiveFiltersCount = () => {
+    let count = 0;
+    if (timeFilter !== 'all') count++;
+    if (statusFilter !== 'all') count++;
+    return count;
   };
 
   async function handleLogout() {
@@ -335,7 +401,7 @@ export default function BaristaDashboardPage() {
             >
               <span className="flex items-center gap-2">
                 <Package className="w-4 h-4" />
-                <span>Active Orders</span>
+                <span>Active</span>
                 {pendingOrders.length > 0 && (
                   <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                     selectedTab === 'pending' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-700'
@@ -368,27 +434,25 @@ export default function BaristaDashboardPage() {
           </div>
         </motion.div>
 
-        {/* Search Bar */}
+        {/* Search Bar and Filters */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="mb-6"
         >
           <div className="bg-white rounded-xl p-4 border border-gray-200">
-            <div className="flex items-center gap-3">
+            {/* Search Input */}
+            <div className="flex items-center gap-3 mb-4">
               <div className="relative flex-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search by Order ID..."
-                  value={searchId}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/[^0-9]/g, '');
-                    setSearchId(value);
-                  }}
+                  placeholder="Search by Order ID or Customer Name..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                 />
-                {searchId && (
+                {searchTerm && (
                   <button
                     onClick={clearSearch}
                     className="absolute right-4 top-1/2 -translate-y-1/2"
@@ -397,13 +461,235 @@ export default function BaristaDashboardPage() {
                   </button>
                 )}
               </div>
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className={`flex items-center gap-2 px-4 py-3 rounded-lg font-medium text-sm transition-all ${
+                  getActiveFiltersCount() > 0 || showFilters
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                <Filter className="w-4 h-4" />
+                <span className="hidden sm:inline">Filters</span>
+                {getActiveFiltersCount() > 0 && (
+                  <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs">{getActiveFiltersCount()}</span>
+                )}
+              </button>
             </div>
-            {searchId && (
+
+            {/* Filter Options */}
+            {showFilters && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="border-t border-gray-200 pt-4"
+              >
+                <div className="space-y-4">
+                  {/* Status Filter */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                      <Package className="w-4 h-4 inline mr-2" />
+                      Filter by Status
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <button
+                        onClick={() => setStatusFilter('all')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                          statusFilter === 'all'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        All Status
+                      </button>
+                      {selectedTab === 'pending' && (
+                        <>
+                          <button
+                            onClick={() => setStatusFilter('payment_verification_pending')}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                              statusFilter === 'payment_verification_pending'
+                                ? 'bg-orange-600 text-white'
+                                : 'bg-orange-100 text-orange-700 hover:bg-orange-200'
+                            }`}
+                          >
+                            To Verify
+                            <span className="block text-xs opacity-75">
+                              {pendingOrders.filter(o => o.status === 'payment_verification_pending').length}
+                            </span>
+                          </button>
+                          <button
+                            onClick={() => setStatusFilter('pending')}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                              statusFilter === 'pending'
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                            }`}
+                          >
+                            Preparing
+                            <span className="block text-xs opacity-75">
+                              {pendingOrders.filter(o => o.status === 'pending').length}
+                            </span>
+                          </button>
+                          <button
+                            onClick={() => setStatusFilter('ready')}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                              statusFilter === 'ready'
+                                ? 'bg-purple-600 text-white'
+                                : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                            }`}
+                          >
+                            Ready
+                            <span className="block text-xs opacity-75">
+                              {pendingOrders.filter(o => o.status === 'ready').length}
+                            </span>
+                          </button>
+                        </>
+                      )}
+                      {selectedTab === 'delivered' && (
+                        <button
+                          onClick={() => setStatusFilter('delivered')}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                            statusFilter === 'delivered'
+                              ? 'bg-green-600 text-white'
+                              : 'bg-green-100 text-green-700 hover:bg-green-200'
+                          }`}
+                        >
+                          Delivered
+                          <span className="block text-xs opacity-75">
+                            {deliveredOrders.length}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Time Filter */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                      <Clock className="w-4 h-4 inline mr-2" />
+                      Filter by Time
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <button
+                        onClick={() => setTimeFilter('all')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                          timeFilter === 'all'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        All Time
+                      </button>
+                      <button
+                        onClick={() => setTimeFilter('morning')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                          timeFilter === 'morning'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Morning
+                        <span className="block text-xs opacity-75">6AM-12PM</span>
+                      </button>
+                      <button
+                        onClick={() => setTimeFilter('afternoon')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                          timeFilter === 'afternoon'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Afternoon
+                        <span className="block text-xs opacity-75">12PM-5PM</span>
+                      </button>
+                      <button
+                        onClick={() => setTimeFilter('evening')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                          timeFilter === 'evening'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Evening
+                        <span className="block text-xs opacity-75">5PM-12AM</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Custom Time Range */}
+                  <div>
+                    <button
+                      onClick={() => setTimeFilter('custom')}
+                      className={`text-sm font-semibold mb-3 flex items-center gap-2 ${
+                        timeFilter === 'custom' ? 'text-blue-600' : 'text-gray-900'
+                      }`}
+                    >
+                      Custom Time Range
+                    </button>
+                    {timeFilter === 'custom' && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs text-gray-600 mb-1">Start Time</label>
+                          <input
+                            type="time"
+                            value={customTimeRange.start.split(' ')[0] || ''}
+                            onChange={(e) => {
+                              const time24 = e.target.value;
+                              const [hours, minutes] = time24.split(':').map(Number);
+                              const modifier = hours >= 12 ? 'PM' : 'AM';
+                              const hours12 = hours % 12 || 12;
+                              setCustomTimeRange({
+                                ...customTimeRange,
+                                start: `${hours12}:${minutes.toString().padStart(2, '0')} ${modifier}`
+                              });
+                            }}
+                            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-gray-600 mb-1">End Time</label>
+                          <input
+                            type="time"
+                            value={customTimeRange.end.split(' ')[0] || ''}
+                            onChange={(e) => {
+                              const time24 = e.target.value;
+                              const [hours, minutes] = time24.split(':').map(Number);
+                              const modifier = hours >= 12 ? 'PM' : 'AM';
+                              const hours12 = hours % 12 || 12;
+                              setCustomTimeRange({
+                                ...customTimeRange,
+                                end: `${hours12}:${minutes.toString().padStart(2, '0')} ${modifier}`
+                              });
+                            }}
+                            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Clear Filters Button */}
+                  {(searchTerm || timeFilter !== 'all' || statusFilter !== 'all') && (
+                    <button
+                      onClick={clearFilters}
+                      className="w-full px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2"
+                    >
+                      <X className="w-4 h-4" />
+                      Clear All Filters
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            )}
+
+            {/* Results Summary */}
+            {(searchTerm || timeFilter !== 'all' || statusFilter !== 'all') && (
               <div className="mt-3 flex items-center gap-2 text-sm">
                 {filteredOrders.length === 0 ? (
                   <>
                     <AlertCircle className="w-4 h-4 text-red-500" />
-                    <span className="text-red-600 font-medium">No orders found with ID containing "{searchId}"</span>
+                    <span className="text-red-600 font-medium">No orders found matching your criteria</span>
                   </>
                 ) : (
                   <>
@@ -427,30 +713,30 @@ export default function BaristaDashboardPage() {
               className="bg-white rounded-xl p-12 md:p-16 text-center border border-gray-200"
             >
               <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
-                {searchId ? (
+                {searchTerm ? (
                   <Search className="w-10 h-10 text-gray-400" />
                 ) : (
                   <ShoppingBag className="w-10 h-10 text-gray-400" />
                 )}
               </div>
               <h3 className="text-xl font-bold text-gray-900 mb-2">
-                {searchId ? 'No matching orders' : 'No orders'}
+                {(searchTerm || timeFilter !== 'all' || statusFilter !== 'all') ? 'No matching orders' : 'No orders'}
               </h3>
               <p className="text-gray-600 text-sm mb-6 max-w-md mx-auto">
-                {searchId 
-                  ? `No orders found matching "${searchId}". Try a different search.`
+                {(searchTerm || timeFilter !== 'all' || statusFilter !== 'all')
+                  ? 'No orders found matching your search or filter criteria. Try adjusting your filters.'
                   : selectedTab === 'pending' 
                     ? 'No active orders at the moment. New orders will appear here.' 
                     : 'No completed orders yet. Delivered orders will appear here.'
                 }
               </p>
-              {searchId && (
+              {(searchTerm || timeFilter !== 'all' || statusFilter !== 'all') && (
                 <button
-                  onClick={clearSearch}
+                  onClick={clearFilters}
                   className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
                 >
                   <X className="w-4 h-4" />
-                  Clear Search
+                  Clear Filters
                 </button>
               )}
             </motion.div>

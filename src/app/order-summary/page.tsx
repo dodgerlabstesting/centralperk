@@ -1,12 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCircle, Clock, ArrowLeft, Coffee, MapPin, Phone, User, Download, Printer, ChevronRight } from 'lucide-react';
+import { CheckCircle, Clock, ArrowLeft, Coffee, MapPin, Phone, User, Download, ChevronRight, Receipt, Package, Sparkles, CreditCard, FileText, Printer } from 'lucide-react';
 import Link from 'next/link';
 
 export default function OrderSummaryPage() {
   const [order, setOrder] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const handlePrintReceipt = () => {
+    window.print();
+  };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -21,13 +25,15 @@ export default function OrderSummaryPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
           <div className="relative w-20 h-20 mx-auto mb-4">
-            <div className="absolute inset-0 border-4 border-emerald-200 rounded-full"></div>
-            <div className="absolute inset-0 border-4 border-emerald-600 rounded-full border-t-transparent animate-spin"></div>
+            <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
+            <div className="absolute inset-0 border-4 border-gray-900 rounded-full border-t-transparent animate-spin"></div>
+            <Coffee className="absolute inset-0 m-auto w-8 h-8 text-gray-900" />
           </div>
-          <p className="text-gray-600 font-medium">Loading order details...</p>
+          <p className="text-gray-900 font-semibold">Loading your order...</p>
+          <p className="text-gray-500 text-sm mt-1">Please wait</p>
         </div>
       </div>
     );
@@ -35,19 +41,19 @@ export default function OrderSummaryPage() {
 
   if (!order) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="text-center bg-white rounded-3xl p-8 shadow-sm max-w-sm w-full border border-gray-100">
+      <div className="min-h-screen bg-white flex items-center justify-center px-4">
+        <div className="text-center bg-white rounded-3xl p-10 shadow-lg max-w-md w-full border border-gray-200">
           <div className="mb-6 flex justify-center">
-            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center">
-              <Coffee className="w-10 h-10 text-gray-400" />
+            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center">
+              <Coffee className="w-12 h-12 text-gray-600" />
             </div>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-3">No Order Found</h2>
-          <p className="text-gray-500 mb-6">
-            Please place an order first to view your order summary.
+          <h2 className="text-3xl font-bold text-gray-900 mb-3">No Order Found</h2>
+          <p className="text-gray-600 mb-8 leading-relaxed">
+            It looks like you haven't placed an order yet. Start exploring our delicious menu!
           </p>
           <Link href="/menu">
-            <button className="w-full bg-gray-900 hover:bg-gray-800 text-white py-3 rounded-xl font-semibold transition-all duration-200 active:scale-[0.98]">
+            <button className="w-full bg-gray-900 hover:bg-gray-800 text-white py-4 rounded-2xl font-semibold transition-all duration-200 active:scale-[0.98]">
               Browse Menu
             </button>
           </Link>
@@ -67,22 +73,61 @@ export default function OrderSummaryPage() {
   const savings = originalTotal - order.total;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-100 sticky top-0 z-10">
-        <div className="px-4 py-4 flex items-center">
-          <Link href="/menu">
-            <button className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition-colors" title="Back to menu">
-              <ArrowLeft className="w-5 h-5 text-gray-700" />
-            </button>
-          </Link>
-          <h1 className="text-lg font-semibold text-gray-900 ml-3">Order Confirmed</h1>
+    <>
+      <style jsx global>{`
+        @media print {
+          body {
+            background: white !important;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .print-only {
+            display: block !important;
+          }
+          .rounded-3xl, .rounded-2xl, .rounded-xl {
+            border-radius: 8px !important;
+          }
+          .shadow-sm, .shadow-lg, .shadow-xl {
+            box-shadow: none !important;
+          }
+          .border-2 {
+            border-width: 1px !important;
+          }
+          @page {
+            margin: 1cm;
+          }
+        }
+        .print-only {
+          display: none;
+        }
+      `}</style>
+      
+      <div className="min-h-screen bg-white">
+        {/* Header */}
+        <div className="bg-white border-b border-gray-200 sticky top-0 z-10 no-print">
+          <div className="px-4 py-4 flex items-center max-w-4xl mx-auto">
+            <Link href="/menu">
+              <button className="p-2 -ml-2 hover:bg-gray-100 rounded-xl transition-all duration-200" title="Back to menu">
+                <ArrowLeft className="w-5 h-5 text-gray-700" />
+              </button>
+            </Link>
+            <div className="flex-1 text-center">
+              <h1 className="text-lg font-bold text-gray-900">Order Confirmed</h1>
+            </div>
+            <div className="w-9"></div>
+          </div>
         </div>
-      </div>
+        
+        {/* Print Header - Only visible when printing */}
+        <div className="print-only text-center py-6 border-b-2 border-gray-300">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">CENTRAL PERK CAFE</h1>
+          <p className="text-gray-600">Order Receipt</p>
+        </div>
 
-      <div className="px-4 py-6 pb-24">
+      <div className="px-4 py-6 pb-24 max-w-4xl mx-auto">
         {/* Success Animation */}
-        <div className="bg-white rounded-3xl p-8 mb-4 text-center shadow-sm border border-gray-100">
+        <div className="bg-white rounded-3xl p-8 mb-4 text-center shadow-sm border border-gray-200">
           <div className="relative inline-flex items-center justify-center mb-4">
             <div className="absolute inset-0 bg-emerald-100 rounded-full animate-ping opacity-75"></div>
             <div className="relative w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center">
@@ -90,53 +135,66 @@ export default function OrderSummaryPage() {
             </div>
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Placed Successfully!</h2>
-          <p className="text-gray-500">Thank you for your order</p>
+          <p className="text-gray-600">Your delicious items are being prepared</p>
         </div>
 
-        {/* Order ID Card */}
-        <div className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-3xl p-6 mb-4 shadow-lg">
-          <div className="text-center text-white">
-            <p className="text-sm opacity-70 mb-2 uppercase tracking-wider">Order ID</p>
-            <p className="text-3xl font-bold mb-5 tracking-wide">{order.billId}</p>
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/20">
-              <div className="flex items-center justify-center space-x-2 mb-3">
-                <User className="w-5 h-5 opacity-70" />
-                <p className="font-semibold text-lg">{order.customerName}</p>
+        {/* Order ID Card - Professional Design */}
+        <div className="bg-white rounded-3xl p-6 mb-4 shadow-sm border-2 border-blue-100">
+          {/* Order ID Section */}
+          <div className="bg-blue-50 rounded-2xl p-5 mb-4">
+            <div className="text-center">
+              <div className="flex items-center justify-center space-x-2 mb-2">
+                <Receipt className="w-4 h-4 text-blue-600" />
+                <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider">Order ID</p>
               </div>
-              <div className="flex items-center justify-center space-x-2 text-sm opacity-90">
-                <Phone className="w-4 h-4" />
-                <p>{order.phno}</p>
+              <p className="text-3xl font-bold text-gray-900 tracking-wide">{order.billId}</p>
+            </div>
+          </div>
+
+          {/* Customer Details */}
+          <div className="space-y-3">
+            {/* Name */}
+            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-xl">
+              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <User className="w-5 h-5 text-blue-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-gray-500 font-medium mb-0.5">Customer Name</p>
+                <p className="text-gray-900 font-semibold text-sm truncate">{order.customerName}</p>
+              </div>
+            </div>
+
+            {/* Phone */}
+            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-xl">
+              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Phone className="w-5 h-5 text-green-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-gray-500 font-medium mb-0.5">Contact Number</p>
+                <p className="text-gray-900 font-semibold text-sm">{order.phno}</p>
               </div>
             </div>
           </div>
         </div>
 
         {/* Status Timeline */}
-        <div className="bg-white rounded-3xl p-6 mb-4 shadow-sm border border-gray-100">
-          <div className="flex items-start space-x-4">
-            <div className="flex-shrink-0">
-              <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
-                <Clock className="w-6 h-6 text-amber-600" />
-              </div>
+        <div className="bg-white rounded-3xl p-5 mb-4 shadow-sm border border-gray-200">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+              <Clock className="w-5 h-5 text-amber-600" />
             </div>
             <div className="flex-1">
-              <h3 className="font-semibold text-gray-900 text-lg mb-1">Preparing your order</h3>
-              <p className="text-gray-500 text-sm mb-3">Your food is being prepared with care</p>
-              <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-amber-800 font-medium text-sm">Estimated Time</span>
-                  <span className="text-amber-900 font-bold">15-20 mins</span>
-                </div>
-              </div>
+              <h3 className="font-semibold text-gray-900 mb-1">Preparing Your Order</h3>
+              <p className="text-gray-500 text-sm">Estimated time: 15-20 minutes</p>
             </div>
           </div>
         </div>
 
         {/* Order Items */}
-        <div className="bg-white rounded-3xl p-5 mb-4 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-3xl p-5 mb-4 shadow-sm border border-gray-200">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center justify-between">
             <span>Order Items</span>
-            <span className="text-sm font-normal text-gray-500">{order.items.length} items</span>
+            <span className="text-sm font-normal text-gray-500">{order.items.length} {order.items.length === 1 ? 'item' : 'items'}</span>
           </h3>
           <div className="space-y-3">
             {order.items.map((item: any, idx: number) => {
@@ -193,7 +251,7 @@ export default function OrderSummaryPage() {
         </div>
 
         {/* Bill Details */}
-        <div className="bg-white rounded-3xl p-5 mb-4 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-3xl p-5 mb-4 shadow-sm border border-gray-200">
           <h3 className="text-lg font-bold text-gray-900 mb-4">Bill Details</h3>
           <div className="space-y-3">
             <div className="flex justify-between items-center text-sm">
@@ -247,7 +305,7 @@ export default function OrderSummaryPage() {
         </div>
 
         {/* Action Buttons */}
-        <div className="space-y-3">
+        <div className="space-y-3 no-print">
           <Link href="/menu">
             <button className="w-full bg-gray-900 hover:bg-gray-800 text-white py-4 rounded-2xl font-semibold text-base transition-all duration-200 active:scale-[0.98] flex items-center justify-center space-x-2">
               <span>Order More Items</span>
@@ -255,29 +313,31 @@ export default function OrderSummaryPage() {
             </button>
           </Link>
           
-          <button
-            onClick={() => window.print()}
-            className="w-full bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-700 py-4 rounded-2xl font-semibold transition-all duration-200 active:scale-[0.98] flex items-center justify-center space-x-2"
-          >
-            <Printer className="w-5 h-5" />
-            <span>Print Receipt</span>
-          </button>
-
-          <Link href="/orders">
-            <button className="w-full bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-700 py-4 rounded-2xl font-semibold transition-all duration-200 active:scale-[0.98] flex items-center justify-center space-x-2">
-              <Clock className="w-5 h-5" />
-              <span>View All Orders</span>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              onClick={handlePrintReceipt}
+              className="w-full bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-700 py-4 rounded-2xl font-semibold transition-all duration-200 active:scale-[0.98] flex items-center justify-center space-x-2"
+            >
+              <Printer className="w-5 h-5" />
+              <span>Print Receipt</span>
             </button>
-          </Link>
-        </div>
 
-        {/* Info Footer */}
-        <div className="text-center mt-6 px-4">
-          <p className="text-xs text-gray-400">
-            💡 Take a screenshot of this page for your records
-          </p>
+            <Link href="/orders" className="w-full">
+              <button className="w-full bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-700 py-4 rounded-2xl font-semibold transition-all duration-200 active:scale-[0.98] flex items-center justify-center space-x-2">
+                <Clock className="w-5 h-5" />
+                <span>My Orders</span>
+              </button>
+            </Link>
+          </div>
+        </div>
+        
+        {/* Print Footer - Only visible when printing */}
+        <div className="print-only text-center mt-8 pt-6 border-t-2 border-gray-300">
+          <p className="text-gray-600 mb-1">Thank you for your order!</p>
+          <p className="text-gray-500 text-sm">Visit us again soon!</p>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
