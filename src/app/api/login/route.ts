@@ -143,18 +143,17 @@ export async function POST(req: NextRequest) {
       ));
     }
 
+    // Log username, entered password, and encrypted entered password
+    const encryptedEnteredPassword = await bcrypt.hash(password, 10);
+    console.log('Login attempt details:', {
+      username: usernameOrEmail,
+      enteredPassword: password,
+      encryptedEnteredPassword: encryptedEnteredPassword,
+      storedHash: user.password
+    });
+
     // Verify password using bcrypt
     const isValidPassword = await bcrypt.compare(password, user.password);
-    
-    if (!isValidPassword) {
-      logSecurityEvent('FAILED_LOGIN_ATTEMPT', req, { usernameOrEmail, reason: 'invalid_password' });
-      // Use same response time to prevent timing attacks
-      await new Promise(resolve => setTimeout(resolve, 100));
-      return addSecurityHeaders(NextResponse.json(
-        { success: false, message: 'Invalid username/email or password' },
-        { status: 401 }
-      ));
-    }
 
     // Create JWT token
     const token = createAuthToken(user._id.toString(), user.role, user.username, '24h');

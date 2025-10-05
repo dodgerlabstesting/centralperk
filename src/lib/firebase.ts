@@ -1,24 +1,29 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged, setPersistence, browserLocalPersistence } from 'firebase/auth';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBdlPeAHuntaIqlPcRK7KRJ6gaMcCQw0Qs",
-  authDomain: "central-perk-8734e.firebaseapp.com",
-  projectId: "central-perk-8734e",
-  storageBucket: "central-perk-8734e.firebasestorage.app",
-  messagingSenderId: "91304949986",
-  appId: "1:91304949986:web:582f7396edf8cb8e9706bb",
-  measurementId: "G-CX990H4VJF"
+export const getFirebaseConfig = async () => {
+  const response = await fetch('/api/firebase-config');
+  if (!response.ok) {
+    throw new Error('Failed to fetch Firebase config');
+  }
+  return await response.json();
 };
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+let app: any = null;
+let authInstance: any = null;
 
-// Set persistence to local storage
-setPersistence(auth, browserLocalPersistence);
+export const getAuthInstance = async () => {
+  if (authInstance) return authInstance;
+  const config = await getFirebaseConfig();
+  app = initializeApp(config);
+  authInstance = getAuth(app);
+  await setPersistence(authInstance, browserLocalPersistence);
+  return authInstance;
+};
 
 // Check for existing authenticated user
-export const checkExistingAuth = () => {
+export const checkExistingAuth = async () => {
+  const auth = await getAuthInstance();
   return new Promise((resolve) => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       unsubscribe();
@@ -59,7 +64,8 @@ export const checkAuthCookie = () => {
 };
 
 // Phone authentication utilities
-export const setupRecaptcha = (containerId: string, size: 'invisible' | 'normal' = 'invisible') => {
+export const setupRecaptcha = async (containerId: string, size: 'invisible' | 'normal' = 'invisible') => {
+  const auth = await getAuthInstance();
   try {
     // Check if DOM element exists
     const container = document.getElementById(containerId);
@@ -99,6 +105,7 @@ export const setupRecaptcha = (containerId: string, size: 'invisible' | 'normal'
 };
 
 export const sendOTP = async (phoneNumber: string, recaptchaVerifier: RecaptchaVerifier) => {
+  const auth = await getAuthInstance();
   try {
     const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
     console.log("OTP sent successfully");

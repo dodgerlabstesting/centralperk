@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { RecaptchaVerifier, ConfirmationResult, onAuthStateChanged } from 'firebase/auth';
-import { auth, setupRecaptcha, sendOTP, saveAuthState, getExistingUserData, checkAuthCookie } from '@/lib/firebase';
+import { setupRecaptcha, sendOTP, saveAuthState, getExistingUserData, checkAuthCookie } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 
 export default function PhoneLoginPage() {
@@ -77,14 +77,14 @@ export default function PhoneLoginPage() {
         
         // Try invisible reCAPTCHA first
         try {
-          const verifier = setupRecaptcha('recaptcha-container', 'invisible');
+          const verifier = await setupRecaptcha('recaptcha-container', 'invisible');
           setRecaptchaVerifier(verifier);
           setError(''); // Clear any previous errors
         } catch (invisibleError) {
           console.log('Invisible reCAPTCHA failed, trying visible:', invisibleError);
           
           // Fallback to visible reCAPTCHA
-          const verifier = setupRecaptcha('recaptcha-container', 'normal');
+          const verifier = await setupRecaptcha('recaptcha-container', 'normal');
           setRecaptchaVerifier(verifier);
           setError(''); // Clear any previous errors
         }

@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
     // Connect to MongoDB using secure connection
     const client = await clientPromise;
     const db = client.db(process.env.DB_NAME);
-    const ordersCollection = db.collection('orders');
+    const ordersCollection = db.collection('Orders');
     
     // Use safe find operation to prevent injection
     const result = await safeFind(ordersCollection, filter, {
