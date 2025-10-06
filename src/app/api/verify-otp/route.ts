@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
       }, { status: 400 }));
     }
 
-    // Increment attempts
+    // Increment attempts 
     storedData.attempts++;
 
     if (otp !== storedData.otp) {
