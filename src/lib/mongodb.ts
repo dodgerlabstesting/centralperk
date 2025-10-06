@@ -1,11 +1,15 @@
 import { MongoClient, MongoClientOptions } from 'mongodb';
 import { sanitizeInput } from '@/lib/security';
 
-if (!process.env.MONGODB_URI) {
-  throw new Error('Please add your MongoDB URI to .env.local');
-}
+// NOTE: Avoid creating a connection during module import. Some Next.js build
+// steps (static generation) import server modules during the build which can
+// cause the runtime to attempt a network connection to MongoDB and fail the
+// build when the database is not reachable from the build environment.
+//
+// Export a lazily-initialized getClient() function. Callers should use
+// `const client = await getClient()` to obtain a connected MongoClient.
 
-const uri = process.env.MONGODB_URI;
+const uri = process.env.MONGODB_URI || '';
 const options: MongoClientOptions = {
   maxPoolSize: 10,
   serverSelectionTimeoutMS: 5000,
@@ -16,23 +20,33 @@ const options: MongoClientOptions = {
   maxIdleTimeMS: 30000,
   connectTimeoutMS: 10000,
 };
+let _client: MongoClient | null = null;
+let _clientPromise: Promise<MongoClient> | null = null;
 
-let client: MongoClient;
-let clientPromise: Promise<MongoClient>;
+export async function getClient(): Promise<MongoClient> {
+  if (!_clientPromise) {
+    if (!uri) {
+      throw new Error('Please add your MongoDB URI to the environment (MONGODB_URI)');
+    }
 
-if (process.env.NODE_ENV === 'development') {
-  let globalWithMongo = global as typeof globalThis & {
-    _mongoClientPromise?: Promise<MongoClient>;
-  };
+    _client = new MongoClient(uri, options);
 
-  if (!globalWithMongo._mongoClientPromise) {
-    client = new MongoClient(uri, options);
-    globalWithMongo._mongoClientPromise = client.connect();
+    if (process.env.NODE_ENV === 'development') {
+      const globalWithMongo = global as typeof globalThis & {
+        _mongoClientPromise?: Promise<MongoClient>;
+      };
+
+      if (!globalWithMongo._mongoClientPromise) {
+        globalWithMongo._mongoClientPromise = _client.connect();
+      }
+      _clientPromise = globalWithMongo._mongoClientPromise;
+    } else {
+      // Lazy connect in production when getClient() is first called
+      _clientPromise = _client.connect();
+    }
   }
-  clientPromise = globalWithMongo._mongoClientPromise;
-} else {
-  client = new MongoClient(uri, options);
-  clientPromise = client.connect();
+
+  return _clientPromise as Promise<MongoClient>;
 }
 
 // Safe query builder to prevent NoSQL injection
@@ -187,4 +201,7 @@ export async function safeDeleteOne(collection: any, filter: any) {
   }
 }
 
-export default clientPromise;
+// Backwards compatible default: export getClient as the default export so
+// existing imports that use the default can be updated gradually. Callers
+// should await the function (e.g. `const client = await getClient()`).
+export default getClient;

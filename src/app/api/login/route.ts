@@ -14,7 +14,7 @@ import {
   isSuspiciousRequest,
   validatePayloadSize
 } from '@/lib/security';
-import clientPromise, { SafeQuery, safeFindOne } from '@/lib/mongodb';
+import getClient, { SafeQuery, safeFindOne } from '@/lib/mongodb';
 
 const loginRateLimit = createRateLimiter(5, 15 * 60 * 1000); // 5 attempts per 15 minutes
 const globalRateLimit = createRateLimiter(20, 60 * 1000); // 20 requests per minute
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
       return createRateLimitResponse(loginCheck.resetTime || Date.now() + 900000);
     }
 
-    const client = await clientPromise;
+  const client = await getClient();
     const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
 
     // Create safe query using sanitized input

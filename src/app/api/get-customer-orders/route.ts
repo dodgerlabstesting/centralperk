@@ -8,7 +8,7 @@ import {
   sanitizeInput,
   isValidPhone
 } from '@/lib/security';
-import clientPromise, { SafeQuery, safeFind } from '@/lib/mongodb';
+import getClient, { SafeQuery, safeFind } from '@/lib/mongodb';
 
 const getCustomerOrdersRateLimit = createRateLimiter(30, 60 * 1000);
 
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
       ));
     }
 
-    const client = await clientPromise;
+  const client = await getClient();
     const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
     const ordersCollection = db.collection('Orders');
     

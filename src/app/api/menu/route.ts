@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import clientPromise, { safeFindOne, safeUpdateOne, safeInsertOne } from '@/lib/mongodb';
+import getClient, { safeFindOne, safeUpdateOne, safeInsertOne } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { checkAuth } from '@/lib/auth-check';
 import {
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
       return createRateLimitResponse(rateCheck.resetTime || Date.now() + 60000);
     }
 
-    const client = await clientPromise;
+  const client = await getClient();
     const db = client.db(DB_NAME);
     const menuCollection = db.collection<MenuDocument>(COLLECTION_NAME);
     
@@ -129,7 +129,7 @@ export async function POST(req: Request) {
 
   try {
     const updates = await req.json();
-    const client = await clientPromise;
+  const client = await getClient();
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
     
@@ -182,7 +182,7 @@ export async function PUT(req: Request) {
 
   try {
     const updates = await req.json();
-    const client = await clientPromise;
+  const client = await getClient();
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
 
@@ -238,7 +238,7 @@ export async function DELETE(req: Request) {
 
   try {
     const { type, id } = await req.json();
-    const client = await clientPromise;
+  const client = await getClient();
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
 

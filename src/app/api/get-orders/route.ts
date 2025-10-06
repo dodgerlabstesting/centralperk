@@ -9,7 +9,7 @@ import {
   validatePayloadSize,
   sanitizeInput
 } from '@/lib/security';
-import clientPromise, { safeFind } from '@/lib/mongodb';
+import getClient, { safeFind } from '@/lib/mongodb';
 
 // Create rate limiter for order retrieval - 60 requests per minute per IP
 const getOrdersRateLimit = createRateLimiter(60, 60 * 1000);
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Connect to MongoDB using secure connection
-    const client = await clientPromise;
+  const client = await getClient();
     const db = client.db(process.env.DB_NAME);
     const ordersCollection = db.collection('Orders');
     

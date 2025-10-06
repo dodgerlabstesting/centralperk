@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import clientPromise, { safeInsertOne } from '@/lib/mongodb';
+import getClient, { safeInsertOne } from '@/lib/mongodb';
 import { checkAuth } from '@/lib/auth-check';
 import {
   sanitizeInput,
@@ -161,8 +161,8 @@ export async function POST(req: NextRequest) {
       userAgent: req.headers.get('user-agent') || 'unknown',
     };
 
-    // Insert into DB
-    const client = await clientPromise;
+  // Insert into DB
+  const client = await getClient();
     const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
     const ordersCollection = db.collection('Orders');
     const result = await safeInsertOne(ordersCollection, orderDocument);
