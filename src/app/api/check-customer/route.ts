@@ -9,7 +9,7 @@ import {
   validatePayloadSize,
   detectInjectionPatterns
 } from '@/lib/security';
-import getClient, { SafeQuery, safeFindOne } from '@/lib/mongodb';
+import clientPromise, { SafeQuery, safeFindOne } from '@/lib/mongodb';
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Connect to MongoDB
-  const client = await getClient();
+    const client = await clientPromise();
     const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
     const customersCollection = db.collection('Customers');
 
@@ -137,7 +137,6 @@ export async function POST(req: NextRequest) {
     }
 
   } catch (error) {
-    
     // Log security incident for unexpected errors
     logSecurityEvent('CHECK_CUSTOMER_UNEXPECTED_ERROR', req, { 
       error: error instanceof Error ? error.message : 'Unknown error' 

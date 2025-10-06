@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import getClient, { safeFindOne, safeUpdateOne, safeInsertOne } from '@/lib/mongodb';
+import clientPromise, { safeFindOne, safeUpdateOne, safeInsertOne } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { checkAuth } from '@/lib/auth-check';
 import {
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
       return createRateLimitResponse(rateCheck.resetTime || Date.now() + 60000);
     }
 
-  const client = await getClient();
+    const client = await clientPromise();
     const db = client.db(DB_NAME);
     const menuCollection = db.collection<MenuDocument>(COLLECTION_NAME);
     
@@ -76,7 +76,6 @@ export async function GET(req: NextRequest) {
     const result = await safeFindOne(menuCollection, { type: 'menu' });
     
     if (!result.success) {
-      console.error('Failed to retrieve menu:', result.error);
       logSecurityEvent('MENU_GET_DATABASE_ERROR', req, { error: result.error });
       return addSecurityHeaders(NextResponse.json(
         { success: false, message: 'Failed to load menu' },
@@ -106,8 +105,6 @@ export async function GET(req: NextRequest) {
       ...menuData
     }));
   } catch (error) {
-    console.error('GET Error:', error);
-    
     // Log security incident for unexpected errors
     logSecurityEvent('MENU_GET_UNEXPECTED_ERROR', req, { 
       error: error instanceof Error ? error.message : 'Unknown error' 
@@ -129,7 +126,7 @@ export async function POST(req: Request) {
 
   try {
     const updates = await req.json();
-  const client = await getClient();
+    const client = await clientPromise();
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
     
@@ -182,7 +179,7 @@ export async function PUT(req: Request) {
 
   try {
     const updates = await req.json();
-  const client = await getClient();
+    const client = await clientPromise();
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
 
@@ -238,7 +235,7 @@ export async function DELETE(req: Request) {
 
   try {
     const { type, id } = await req.json();
-  const client = await getClient();
+    const client = await clientPromise();
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
 
