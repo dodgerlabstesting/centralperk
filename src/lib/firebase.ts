@@ -1,31 +1,33 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged, setPersistence, browserLocalPersistence } from 'firebase/auth';
 
-// added api
-export const getFirebaseConfig = async () => {
-  const response = await fetch('/api/firebase-config');
-  if (!response.ok) {
-    throw new Error('Failed to fetch Firebase config');
-  }
-  return await response.json();
+// Firebase configuration from environment variables
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-let app: any = null;
-let authInstance: any = null;
+// Initialize Firebase app
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 
+// Set persistence
+setPersistence(auth, browserLocalPersistence).catch((error) => {
+  console.error('Error setting persistence:', error);
+});
 
-export const getAuthInstance = async () => {
-  if (authInstance) return authInstance;
-  const config = await getFirebaseConfig();
-  app = initializeApp(config);
-  authInstance = getAuth(app);
-  await setPersistence(authInstance, browserLocalPersistence);
-  return authInstance;
+export const getAuthInstance = () => {
+  return auth;
 };
 
 // Check for existing authenticated user
-export const checkExistingAuth = async () => {
-  const auth = await getAuthInstance();
+export const checkExistingAuth = () => {
+  const auth = getAuthInstance();
   return new Promise((resolve) => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       unsubscribe();
@@ -66,8 +68,8 @@ export const checkAuthCookie = () => {
 };
 
 // Phone authentication utilities
-export const setupRecaptcha = async (containerId: string, timeoutMs: number = 10000) => {
-  const auth = await getAuthInstance();
+export const setupRecaptcha = (containerId: string, timeoutMs: number = 10000) => {
+  const auth = getAuthInstance();
   
   return new Promise<RecaptchaVerifier>((resolve, reject) => {
     const timeoutId = setTimeout(() => {
@@ -117,7 +119,7 @@ export const setupRecaptcha = async (containerId: string, timeoutMs: number = 10
 };
 
 export const sendOTP = async (phoneNumber: string, recaptchaVerifier: RecaptchaVerifier) => {
-  const auth = await getAuthInstance();
+  const auth = getAuthInstance();
   try {
     const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
     return confirmationResult;
