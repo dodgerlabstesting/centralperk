@@ -1,7 +1,7 @@
 # ☕ Central Perk - Online QR-Based Ordering & Management System  
 
 Welcome to **Central Perk**, an **Online QR-Based Ordering and Order Management System** for a modern café experience!  
-This is a **full-stack web application**, fully responsive and optimized for mobile, built with love at **DodgerLabs** ❤️.  
+This is a **full-stack web application**, fully responsive and optimized for mobile, built with love at **DodgerLabs** ❤️🔥.  
 
 ---
 
