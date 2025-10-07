@@ -49,6 +49,9 @@ export async function POST(req: NextRequest) {
       errors.push('Name must be at least 2 characters long');
     } else if (name.length > 100) {
       errors.push('Name is too long (max 100 characters)');
+    } else if (!/^[a-zA-Z\s]+$/.test(name.trim())) {
+      // Username must contain only alphabets and spaces, no numbers or symbols
+      errors.push('Name must contain only alphabets');
     } else if (detectInjectionPatterns(name)) {
       logSecurityEvent('REGISTER_CUSTOMER_INJECTION_ATTEMPT_NAME', req, { name: 'REDACTED' });
       errors.push('Invalid characters in name');

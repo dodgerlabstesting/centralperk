@@ -83,6 +83,18 @@ export class SafeQuery {
     return this;
   }
 
+  lte(field: string, value: any): SafeQuery {
+    const sanitizedField = this.sanitizeFieldName(field);
+    this.query[sanitizedField] = { $lte: sanitizeInput(value) };
+    return this;
+  }
+
+  gte(field: string, value: any): SafeQuery {
+    const sanitizedField = this.sanitizeFieldName(field);
+    this.query[sanitizedField] = { $gte: sanitizeInput(value) };
+    return this;
+  }
+
   regex(field: string, pattern: string, options: string = 'i'): SafeQuery {
     const sanitizedField = this.sanitizeFieldName(field);
     // Escape special regex characters to prevent ReDoS attacks
@@ -194,6 +206,20 @@ export async function safeDeleteOne(collection: any, filter: any) {
     return { success: true, deletedCount: result.deletedCount };
   } catch (error) {
     console.error('Error in safeDeleteOne:', error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    };
+  }
+}
+
+export async function safeDeleteMany(collection: any, filter: any) {
+  try {
+    const sanitizedFilter = sanitizeInput(filter);
+    const result = await collection.deleteMany(sanitizedFilter);
+    return { success: true, deletedCount: result.deletedCount };
+  } catch (error) {
+    console.error('Error in safeDeleteMany:', error);
     return { 
       success: false, 
       error: error instanceof Error ? error.message : 'Unknown error' 

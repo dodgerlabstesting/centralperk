@@ -1,6 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import { CartProvider } from '@/context/CartContext';
+import { GlobalOrderCleanup } from '@/components/GlobalOrderCleanup';
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import { config } from "@fortawesome/fontawesome-svg-core";
 config.autoAddCss = false;
@@ -18,6 +19,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <CartProvider>
+          <GlobalOrderCleanup />
           {children}
         </CartProvider>
       </body>

@@ -9,11 +9,22 @@ import {
   isValidPhone
 } from '@/lib/security';
 import getClient, { SafeQuery, safeFind } from '@/lib/mongodb';
+import { checkCustomerAuth } from '@/lib/auth-check';
 
 const getCustomerOrdersRateLimit = createRateLimiter(30, 60 * 1000);
 
 export async function GET(req: NextRequest) {
   try {
+    // Check customer authentication
+    const customerAuth = await checkCustomerAuth(req);
+    if (!customerAuth.success) {
+      logSecurityEvent('GET_CUSTOMER_ORDERS_AUTH_FAILED', req, { error: customerAuth.error });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: customerAuth.error },
+        { status: 401 }
+      ));
+    }
+
     if (!validatePayloadSize(req, 1024)) {
       logSecurityEvent('GET_CUSTOMER_ORDERS_PAYLOAD_TOO_LARGE', req);
       return addSecurityHeaders(NextResponse.json(
@@ -28,14 +39,13 @@ export async function GET(req: NextRequest) {
       return createRateLimitResponse(rateCheck.resetTime || Date.now() + 60000);
     }
 
-    // Get phone number from query params
-    const url = new URL(req.url);
-    const phone = sanitizeInput(url.searchParams.get('phone') || '');
+    // Use authenticated customer's phone number instead of query param
+    const phone = customerAuth.userPhno;
 
-    if (!phone || !isValidPhone(phone)) {
-      logSecurityEvent('GET_CUSTOMER_ORDERS_INVALID_PHONE', req, { phone });
+    if (!phone) {
+      logSecurityEvent('GET_CUSTOMER_ORDERS_MISSING_PHONE', req);
       return addSecurityHeaders(NextResponse.json(
-        { success: false, message: 'Valid phone number required' },
+        { success: false, message: 'Customer phone number not found' },
         { status: 400 }
       ));
     }

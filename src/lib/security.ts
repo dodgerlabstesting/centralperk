@@ -44,6 +44,11 @@ export function sanitizeInput(input: any): any {
       .substring(0, 1000); // Limit length
   }
   
+  // Preserve Date objects as-is (don't sanitize them)
+  if (input instanceof Date) {
+    return input;
+  }
+  
   if (Array.isArray(input)) {
     return input.slice(0, 100).map(item => sanitizeInput(item)); // Limit array size
   }

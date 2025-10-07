@@ -81,62 +81,108 @@ export default function BaristaDashboardPage() {
   const router = useRouter();
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: NodeJS.Timeout | null = null;
     let mounted = true;
     let prevIds: string[] = [];
+    let isPolling = false;
 
     async function checkAuthAndFetchOrders() {
-      const res = await fetch('/api/check-auth');
-      const data = await res.json();
-      if (data.success && data.role === 'barista') {
-        setAuthorized(true);
-        // Initial fetch: load menu first so item images are available
-        try {
-          const menuRes = await fetch('/api/menu');
-          const menuData = await menuRes.json();
-          setMenuItems(menuData.items || []);
-        } catch (err) {
-          console.error('Failed to fetch menu for barista dashboard initial load', err);
-        }
+      if (!mounted) return;
 
-        // Barista-specific orders endpoint
-        const ordersRes = await fetch('/api/get-barista-orders');
-        const ordersData = await ordersRes.json();
-        const initialOrders = ordersData.orders || [];
-        if (mounted) {
-          setOrders(initialOrders);
-          const ids = initialOrders.map((o: any) => o.id);
-          setPrevOrderIds(ids);
-          prevIds = [...ids];
-        }
-        // Start polling only after auth
-        interval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/check-auth');
+        const data = await res.json();
+        
+        if (!mounted) return;
+
+        if (data.success && data.role === 'barista') {
+          setAuthorized(true);
+          
+          // Initial fetch: load menu first so item images are available
+          try {
+            const menuRes = await fetch('/api/menu');
+            const menuData = await menuRes.json();
+            if (mounted) {
+              setMenuItems(menuData.items || []);
+            }
+          } catch (err) {
+            console.error('Failed to fetch menu for barista dashboard initial load', err);
+          }
+
+          if (!mounted) return;
+
+          // Barista-specific orders endpoint
           const ordersRes = await fetch('/api/get-barista-orders');
           const ordersData = await ordersRes.json();
-          const newOrders = ordersData.orders || [];
-          const newOrderIds = newOrders.map((o: any) => o.id);
+          const initialOrders = ordersData.orders || [];
+          
+          if (mounted) {
+            setOrders(initialOrders);
+            const ids = initialOrders.map((o: any) => o.id);
+            setPrevOrderIds(ids);
+            prevIds = [...ids];
 
-          // Only trigger sound if there are strictly more new orders than before
-          const prevIdsSet = new Set(prevIds);
-          const newOnes = newOrderIds.filter((id: string) => !prevIdsSet.has(id));
-          if (newOnes.length > 0 && newOrderIds.length > prevIds.length) {
-            const audio = new Audio('/notification.mp3');
-            audio.play();
+            // Start polling only after auth and only if component is still mounted
+            interval = setInterval(async () => {
+              // Skip if already polling or component unmounted or document hidden
+              if (isPolling || !mounted || document.hidden) return;
+
+              isPolling = true;
+              try {
+                const ordersRes = await fetch('/api/get-barista-orders');
+                const ordersData = await ordersRes.json();
+                
+                if (!mounted) return;
+
+                const newOrders = ordersData.orders || [];
+                const newOrderIds = newOrders.map((o: any) => o.id);
+
+                // Only trigger sound if there are strictly more new orders than before
+                const prevIdsSet = new Set(prevIds);
+                const newOnes = newOrderIds.filter((id: string) => !prevIdsSet.has(id));
+                if (newOnes.length > 0 && newOrderIds.length > prevIds.length) {
+                  const audio = new Audio('/notification.mp3');
+                  audio.play().catch(() => {
+                    // Ignore audio play errors (e.g., user interaction required)
+                  });
+                }
+                
+                if (mounted) {
+                  setOrders(newOrders);
+                  setPrevOrderIds(newOrderIds);
+                  prevIds = [...newOrderIds];
+                }
+              } catch (error) {
+                console.error('Error polling orders:', error);
+              } finally {
+                isPolling = false;
+              }
+            }, 60000);
           }
-          setOrders(newOrders);
-          setPrevOrderIds(newOrderIds);
-          prevIds = [...newOrderIds];
-        }, 60000);
-      } else {
-        router.replace('/login');
+        } else {
+          router.replace('/login');
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        if (mounted) {
+          router.replace('/login');
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
       }
-      setLoading(false);
     }
+
     checkAuthAndFetchOrders();
 
+    // Cleanup function
     return () => {
       mounted = false;
-      if (interval) clearInterval(interval);
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+      }
     };
   }, [router]);
 

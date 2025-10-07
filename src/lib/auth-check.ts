@@ -78,3 +78,58 @@ export function createSecureCookie(token: string): string {
   
   return cookieOptions.join('; ');
 }
+
+export async function checkCustomerAuth(req?: NextRequest): Promise<{ 
+  success: boolean; 
+  error?: string; 
+  userName?: string;
+  userPhno?: string;
+  uid?: string;
+}> {
+  try {
+    let authCookie;
+
+    if (req) {
+      // For API routes that receive NextRequest
+      authCookie = req.cookies.get('customerAuth');
+    } else {
+      // For server components/actions
+      const cookieStore = await cookies();
+      authCookie = cookieStore.get('customerAuth');
+    }
+    
+    if (!authCookie || !authCookie.value) {
+      return { success: false, error: 'Customer authentication required' };
+    }
+
+    // Verify JWT token
+    const decoded = jwt.verify(authCookie.value, JWT_SECRET) as {
+      userName: string;
+      userPhno: string;
+      uid: string;
+      exp: number;
+    };
+
+    // Check if token is expired
+    if (decoded.exp && decoded.exp * 1000 < Date.now()) {
+      return { success: false, error: 'Customer session expired' };
+    }
+
+    // Sanitize decoded data
+    const sanitizedData = {
+      userName: sanitizeInput(decoded.userName),
+      userPhno: sanitizeInput(decoded.userPhno),
+      uid: sanitizeInput(decoded.uid)
+    };
+
+    return { 
+      success: true,
+      userName: sanitizedData.userName,
+      userPhno: sanitizedData.userPhno,
+      uid: sanitizedData.uid
+    };
+  } catch (error) {
+    console.error('Failed to verify customer auth token:', error);
+    return { success: false, error: 'Invalid customer authentication token' };
+  }
+}

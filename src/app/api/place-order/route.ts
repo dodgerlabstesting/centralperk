@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import getClient, { safeInsertOne } from '@/lib/mongodb';
-import { checkAuth } from '@/lib/auth-check';
+import { checkAuth, checkCustomerAuth } from '@/lib/auth-check';
 import {
   sanitizeInput,
   isValidPhone,
@@ -18,6 +18,16 @@ const orderRateLimit = createRateLimiter(10, 15 * 60 * 1000);
 
 export async function POST(req: NextRequest) {
   try {
+    // Check customer authentication
+    const customerAuth = await checkCustomerAuth(req);
+    if (!customerAuth.success) {
+      logSecurityEvent('ORDER_CUSTOMER_AUTH_FAILED', req, { error: customerAuth.error });
+      return addSecurityHeaders(NextResponse.json(
+        { success: false, message: customerAuth.error },
+        { status: 401 }
+      ));
+    }
+
     // Payload size guard (50 KB)
     if (!validatePayloadSize(req, 50 * 1024)) {
       logSecurityEvent('ORDER_PAYLOAD_TOO_LARGE', req);

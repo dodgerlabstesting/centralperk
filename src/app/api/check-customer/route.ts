@@ -9,7 +9,7 @@ import {
   validatePayloadSize,
   detectInjectionPatterns
 } from '@/lib/security';
-import clientPromise, { SafeQuery, safeFindOne } from '@/lib/mongodb';
+import getClient, { SafeQuery, safeFindOne } from '@/lib/mongodb';
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Connect to MongoDB
-    const client = await clientPromise();
+    const client = await getClient();
     const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
     const customersCollection = db.collection('Customers');
 
