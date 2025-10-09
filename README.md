@@ -49,6 +49,7 @@ For café staff:
 ✔ Add to cart & customize orders  
 ✔ Real-time order tracking  
 ✔ Secure online payment  
+✔ Terms and conditions 
 
 ### **For Admin/Staff**  
 ✔ Manage orders in real-time  
