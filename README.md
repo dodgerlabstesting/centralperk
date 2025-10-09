@@ -14,7 +14,7 @@ The goal of **Central Perk** is to simplify the café ordering experience by all
 - Make **secure payments** seamlessly.
 - otp verification and admin logins and barista login and signups.
 -  security checks and data validations
-
+ 
 For café staff: 
 - Manage incoming orders from a **centralized dashboard**. 
 - Update order status and notify customers.  
