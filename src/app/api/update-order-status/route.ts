@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
 import { checkAuth } from '@/lib/auth-check';
 import { logSecurityEvent, addSecurityHeaders } from '@/lib/security';
+import { sendOrderReadyWhatsApp } from '@/lib/whatsapp';
 
 const uri = process.env.MONGODB_URI || '';
 const dbName = process.env.DB_NAME || '';
@@ -64,6 +65,30 @@ export async function POST(req: NextRequest) {
         { success: false, error: 'Order not found' },
         { status: 404 }
       ));
+    }
+
+    // Send WhatsApp notification when order is marked as ready
+    if (status === 'ready') {
+      const whatsappResult = await sendOrderReadyWhatsApp({
+        phoneNumber: currentOrder.phno,
+        customerName: currentOrder.customerName,
+        orderId: currentOrder.id,
+        pickupLocation: 'Central Perk Cafe',
+      });
+
+      if (!whatsappResult.success) {
+        console.error('Failed to send WhatsApp notification:', whatsappResult.error);
+        // Log but don't fail the status update
+        logSecurityEvent('WHATSAPP_NOTIFICATION_FAILED', req, { 
+          orderId: id,
+          error: whatsappResult.error
+        });
+      } else {
+        logSecurityEvent('WHATSAPP_NOTIFICATION_SENT', req, { 
+          orderId: id,
+          phoneNumber: currentOrder.phno
+        });
+      }
     }
 
     // Log successful status update
