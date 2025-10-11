@@ -205,7 +205,7 @@ export default function MenuPage() {
 
   return (
     <div className={`min-h-screen ${searchTerm ? 'bg-white' : 'bg-[#e4e9f3]'}`}>
-      <div className="bg-[#fcddb1] sticky top-0 z-10">
+      <div className="bg-[#faf1e2] sticky top-0 z-10">
         <div className="flex items-center justify-between px-4 py-4">
           <div className="flex items-center space-x-2">
             <FontAwesomeIcon icon={faBolt} />
@@ -301,8 +301,9 @@ export default function MenuPage() {
               return (
                 <motion.div
                   key={`handpicked-${item.id}`}
-                  className="flex-shrink-0 w-[164px] bg-white rounded-[10px] p-1 relative"
+                  className="flex-shrink-0 w-[164px] bg-white rounded-[10px] p-1 relative cursor-pointer"
                   whileHover={{ scale: 1.02 }}
+                  onClick={() => router.push(`/product/${item.id}`)}
                 >
                   {!item.available || menuStatus === 'closed' ? (
                     <>
@@ -344,7 +345,8 @@ export default function MenuPage() {
                               transition={{ type: "spring", stiffness: 500, damping: 25 }}
                             >
                               <motion.button
-                                onClick={() => {
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   if (quantity === 1) {
                                     removeItem(item.id);
                                   } else {
@@ -358,7 +360,10 @@ export default function MenuPage() {
                               </motion.button>
                               <span className="text-white font-bold text-base min-w-[16px] text-center">{quantity}</span>
                               <motion.button
-                                onClick={() => updateQuantity(item.id, quantity + 1)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateQuantity(item.id, quantity + 1);
+                                }}
                                 className="w-4 h-4 flex items-center justify-center"
                                 whileTap={{ scale: 0.85 }}
                               >
@@ -469,8 +474,9 @@ export default function MenuPage() {
               return (
                 <motion.div
                   key={`bestseller-${item.id}`}
-                  className="w-[164px] bg-white rounded-[10px] p-1 relative"
+                  className="w-[164px] bg-white rounded-[10px] p-1 relative cursor-pointer"
                   whileHover={{ scale: 1.02 }}
+                  onClick={() => router.push(`/product/${item.id}`)}
                 >
                   {!item.available || isDisabled ? (
                     <>
@@ -512,7 +518,8 @@ export default function MenuPage() {
                               transition={{ type: "spring", stiffness: 500, damping: 25 }}
                             >
                               <motion.button
-                                onClick={() => {
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   if (quantity === 1) {
                                     removeItem(item.id);
                                   } else {
@@ -526,7 +533,10 @@ export default function MenuPage() {
                               </motion.button>
                               <span className="text-white font-bold text-base min-w-[16px] text-center">{quantity}</span>
                               <motion.button
-                                onClick={() => updateQuantity(item.id, quantity + 1)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateQuantity(item.id, quantity + 1);
+                                }}
                                 className="w-4 h-4 flex items-center justify-center"
                                 whileTap={{ scale: 0.85 }}
                               >
@@ -535,7 +545,10 @@ export default function MenuPage() {
                             </motion.div>
                           ) : (
                             <motion.button
-                              onClick={() => addItem(item)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                addItem(item);
+                              }}
                               className="bg-white border-2 border-[#f9105e] text-[#f9105e] px-5 py-2 rounded-xl font-bold text-base hover:bg-pink-50 transition-colors shadow-lg"
                               whileHover={{ scale: 1.08 }}
                               whileTap={{ scale: 0.92 }}

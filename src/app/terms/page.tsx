@@ -123,6 +123,10 @@ export default function TermsAndConditions() {
                   </li>
                   <li className="flex items-start">
                     <span className="text-[#7e0bb1] mr-2 mt-1">•</span>
+                    <span>Replacement items will be prepared and made available within one hour of reporting the issue, subject to café operational hours.</span>
+                  </li>
+                  <li className="flex items-start">
+                    <span className="text-[#7e0bb1] mr-2 mt-1">•</span>
                     <span className="font-semibold">No monetary refunds will be issued for food or beverage items.</span>
                   </li>
                   <li className="flex items-start">
