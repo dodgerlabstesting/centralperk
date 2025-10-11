@@ -27,10 +27,6 @@ export async function POST(req: NextRequest) {
     // Calculate the cutoff time (1 hour ago)
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
-    console.log('[Cleanup] Starting cleanup process');
-    console.log('[Cleanup] Current time:', new Date().toISOString());
-    console.log('[Cleanup] Cutoff time (1 hour ago):', oneHourAgo.toISOString());
-
     // Find orders with payment_verification_pending status
     // We need to handle two cases:
     // 1. New orders with proper createdAt Date field
@@ -38,8 +34,6 @@ export async function POST(req: NextRequest) {
     const pendingOrders = await ordersCollection
       .find({ status: 'payment_verification_pending' })
       .toArray();
-
-    console.log('[Cleanup] Found', pendingOrders.length, 'pending orders total');
 
     // Filter orders that are older than 1 hour
     const ordersToDelete = pendingOrders.filter(order => {
@@ -57,18 +51,14 @@ export async function POST(req: NextRequest) {
       }
 
       if (!orderDate || isNaN(orderDate.getTime())) {
-        console.log(`[Cleanup] Warning: Could not parse date for order ${order.id}`);
         return false;
       }
 
       const isExpired = orderDate < oneHourAgo;
-      if (isExpired) {
-        console.log(`[Cleanup] Order ${order.id} is expired (created: ${orderDate.toISOString()})`);
-      }
+  
       return isExpired;
     });
 
-    console.log('[Cleanup] Found', ordersToDelete.length, 'orders to delete');
 
     if (ordersToDelete.length === 0) {
       return addSecurityHeaders(
@@ -94,7 +84,6 @@ export async function POST(req: NextRequest) {
         deletedCount,
         cutoffTime: oneHourAgo.toISOString(),
       });
-      console.log(`[Cleanup] Deleted ${deletedCount} expired payment_verification_pending orders`);
     }
 
     return addSecurityHeaders(

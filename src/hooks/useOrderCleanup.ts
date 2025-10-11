@@ -23,7 +23,6 @@ export function useOrderCleanup() {
       isRunningRef.current = true;
 
       try {
-        console.log('[Cleanup Hook] Starting cleanup request...');
         
         const response = await fetch('/api/cleanup-pending-orders', {
           method: 'POST',
@@ -34,15 +33,6 @@ export function useOrderCleanup() {
 
         const data = await response.json();
 
-        console.log('[Cleanup Hook] Response:', data);
-
-        if (data.success && data.deletedCount > 0) {
-          console.log(
-            `[Cleanup] Removed ${data.deletedCount} expired payment verification order(s)`
-          );
-        } else if (data.success) {
-          console.log('[Cleanup] No expired orders found');
-        }
       } catch (error) {
         console.error('[Cleanup] Error during order cleanup:', error);
       } finally {

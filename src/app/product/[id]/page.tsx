@@ -95,21 +95,6 @@ export default function ProductPage() {
     }
   };
 
-  // Show auth checking state
-  if (isAuthChecking) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="relative w-20 h-20 mx-auto mb-4">
-            <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
-            <div className="absolute inset-0 border-4 border-gray-900 rounded-full border-t-transparent animate-spin"></div>
-            <Coffee className="absolute inset-0 m-auto w-8 h-8 text-gray-900" />
-          </div>
-          <p className="text-gray-900 font-semibold">Checking authentication...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (
@@ -285,42 +270,39 @@ export default function ProductPage() {
               Add to Cart - ₹{product.price}
             </motion.button>
           ) : (
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <motion.div 
-                className="flex items-center gap-4 bg-[#ff326a] rounded-xl px-4 py-3 shadow-lg"
+                className="flex items-center gap-2.5 bg-[#f9105e] rounded-xl py-4 px-6 shadow-lg"
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 500, damping: 25 }}
               >
                 <motion.button
                   onClick={() => handleUpdateQuantity(quantity - 1)}
-                  className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-[#ff326a] font-bold"
+                  className="w-6 h-6 flex items-center justify-center"
                   whileTap={{ scale: 0.85 }}
                 >
-                  <Minus className="w-4 h-4" />
+                  <Minus className="w-5 h-5 text-white font-bold" />
                 </motion.button>
                 <span className="text-white font-bold text-lg min-w-[30px] text-center">
                   {quantity}
                 </span>
                 <motion.button
                   onClick={() => handleUpdateQuantity(quantity + 1)}
-                  className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-[#ff326a] font-bold"
+                  className="w-6 h-6 flex items-center justify-center"
                   whileTap={{ scale: 0.85 }}
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-5 h-5 text-white font-bold" />
                 </motion.button>
               </motion.div>
 
               <motion.button
                 onClick={() => router.push('/cart')}
-                className="flex-1 ml-3 bg-gray-900 text-white py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2"
+                className="flex-1 bg-gray-900 text-white py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
                 View Cart
-                <span className="bg-white text-gray-900 px-2 py-0.5 rounded-full text-sm font-bold">
-                  ₹{state.total}
-                </span>
               </motion.button>
             </div>
           )}

@@ -68,7 +68,6 @@ export default function MenuPage() {
         }
 
         const data = await response.json();
-        console.log(data);
         setMenuItems(data.items || []);
         setMenuCategories(data.categories || []);
         setMenuError(null);
@@ -143,21 +142,7 @@ export default function MenuPage() {
       });
   }, []);
 
-  // Show auth checking state
-  if (isAuthChecking) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="relative w-20 h-20 mx-auto mb-4">
-            <div className="absolute inset-0 border-4 border-gray-200 rounded-full"></div>
-            <div className="absolute inset-0 border-4 border-gray-900 rounded-full border-t-transparent animate-spin"></div>
-            <Coffee className="absolute inset-0 m-auto w-8 h-8 text-gray-900" />
-          </div>
-          <p className="text-gray-900 font-semibold">Checking authentication...</p>
-        </div>
-      </div>
-    );
-  }
+
 
   // Show loading state
   if (isMenuLoading) {

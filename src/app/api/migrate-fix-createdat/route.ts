@@ -23,7 +23,6 @@ export async function POST(req: NextRequest) {
       })
       .toArray();
 
-    console.log(`[Migration] Found ${ordersToFix.length} orders to fix`);
 
     let fixed = 0;
     let failed = 0;
@@ -59,7 +58,6 @@ export async function POST(req: NextRequest) {
         );
 
         fixed++;
-        console.log(`[Migration] Fixed order ${order.id}: ${createdAt.toISOString()}`);
       } catch (error) {
         failed++;
         console.error(`[Migration] Failed to fix order ${order.id}:`, error);
@@ -74,7 +72,6 @@ export async function POST(req: NextRequest) {
       failed,
     };
 
-    console.log('[Migration] Results:', result);
     logSecurityEvent('MIGRATION_CREATEDAF_FIX', req, result);
 
     return addSecurityHeaders(NextResponse.json(result));

@@ -99,7 +99,6 @@ export default function CartPage() {
         body: JSON.stringify(order)
       });
       const data = await res.json();
-      console.log(data);
       
       if (data.success) {
         // Save order summary to localStorage for the summary page (with images)
