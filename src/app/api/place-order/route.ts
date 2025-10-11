@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import getClient, { safeInsertOne } from '@/lib/mongodb';
-import { checkAuth, checkCustomerAuth } from '@/lib/auth-check';
+import { checkCustomerAuth } from '@/lib/auth-check';
 import {
   sanitizeInput,
   isValidPhone,
@@ -9,8 +9,7 @@ import {
   addSecurityHeaders,
   logSecurityEvent,
   detectInjectionPatterns,
-  validatePayloadSize,
-  generateSecureId,
+  validatePayloadSize
 } from '@/lib/security';
 
 // Rate limit: 10 orders per 15 minutes per IP
@@ -112,6 +111,7 @@ export async function POST(req: NextRequest) {
 
     // Calculate server-side total to prevent manipulation
     let calculatedTotal = 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const validatedItems = items.map((item: any, i: number) => {
       if (!item || typeof item !== 'object') {
         throw new Error(`Item ${i + 1} is invalid`);

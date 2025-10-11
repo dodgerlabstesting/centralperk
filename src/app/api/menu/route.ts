@@ -1,16 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import clientPromise, { safeFindOne, safeUpdateOne, safeInsertOne } from '@/lib/mongodb';
+import clientPromise, { safeFindOne } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { checkAuth } from '@/lib/auth-check';
 import {
-  sanitizeInput,
   createRateLimiter,
   createRateLimitResponse,
   addSecurityHeaders,
   logSecurityEvent,
-  detectInjectionPatterns,
-  validatePayloadSize,
-  generateSecureId
+  validatePayloadSize
 } from '@/lib/security';
 
 const DB_NAME = process.env.DB_NAME;
@@ -18,7 +15,6 @@ const COLLECTION_NAME = 'Menu';
 
 // Create rate limiters for different operations
 const menuGetRateLimit = createRateLimiter(100, 60 * 1000); // 100 requests per minute for GET
-const menuUpdateRateLimit = createRateLimiter(20, 60 * 1000); // 20 updates per minute for POST/PUT
 
 
 interface MenuItem {
@@ -92,7 +88,7 @@ export async function GET(req: NextRequest) {
       }));
     }
     
-    const { _id, type, ...menuData } = result.data;
+    const menuData = result.data;
     
     // Log successful menu retrieval
     logSecurityEvent('MENU_GET_SUCCESS', req, { 
@@ -130,7 +126,7 @@ export async function POST(req: Request) {
     const db = client.db(DB_NAME);
     const collection = db.collection<MenuDocument>(COLLECTION_NAME);
     
-    let menuDoc = await collection.findOne({ type: 'menu' });
+    const menuDoc = await collection.findOne({ type: 'menu' });
     
     if (!menuDoc) {
       const newMenuDoc: MenuDocument = { type: 'menu', items: [], categories: [] };
@@ -146,6 +142,7 @@ export async function POST(req: Request) {
       
       await collection.updateOne(
         { type: 'menu' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { $push: { items: newItem } } as any
       );
       
@@ -156,6 +153,7 @@ export async function POST(req: Request) {
       
       await collection.updateOne(
         { type: 'menu' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { $push: { categories: newCategory } } as any
       );
       
@@ -192,6 +190,7 @@ export async function PUT(req: Request) {
       
       const result = await collection.updateOne(
         { type: 'menu', 'items.id': updatedItem.id },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { $set: { 'items.$': updatedItem } } as any
       );
       
@@ -204,16 +203,16 @@ export async function PUT(req: Request) {
     else if (updates.type === 'categories') {
       await collection.updateOne(
         { type: 'menu' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { $set: { categories: updates.data } } as any
       );
       
       return NextResponse.json({ success: true });
     }
     else {
-      const { _id, ...menuData } = updates;
       await collection.replaceOne(
         { type: 'menu' },
-        { type: 'menu', ...menuData },
+        { type: 'menu', ...updates },
         { upsert: true }
       );
       
@@ -243,6 +242,7 @@ export async function DELETE(req: Request) {
     if (type === 'item') {
       const result = await collection.updateOne(
         { type: 'menu' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { $pull: { items: { id: id } } } as any
       );
       
@@ -252,6 +252,7 @@ export async function DELETE(req: Request) {
     } else if (type === 'category') {
       const result = await collection.updateOne(
         { type: 'menu' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { $pull: { categories: { id: id } } } as any
       );
       

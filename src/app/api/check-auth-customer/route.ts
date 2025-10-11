@@ -41,13 +41,13 @@ export async function GET(request: NextRequest) {
           uid: decoded.uid,
         },
       });
-    } catch (jwtError) {
+    } catch (_jwtError) {
       return NextResponse.json(
         { success: false, message: 'Invalid token' },
         { status: 401 }
       );
     }
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json(
       { success: false, message: 'Internal server error' },
       { status: 500 }

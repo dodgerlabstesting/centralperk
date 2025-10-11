@@ -13,13 +13,11 @@ import {
   Coffee,
   TrendingUp,
   BarChart3,
-  UserStar,
   User2,
   ShoppingBag,
   Users,
   Star,
   ArrowUpRight,
-  ArrowDownRight,
   TrendingDown
 } from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
@@ -39,16 +37,8 @@ interface Order {
   status: 'pending' | 'ready' | 'delivered' | 'payment_verification_pending';
   time: string;
   date?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   _id?: any;
-}
-
-// Helper to convert "10:30 AM" to a Date object for sorting
-function parseTime(ts: string) {
-  const [time, modifier] = ts.split(' ');
-  let [hours, minutes] = time.split(':').map(Number);
-  if (modifier === 'PM' && hours !== 12) hours += 12;
-  if (modifier === 'AM' && hours === 12) hours = 0;
-  return new Date(2000, 0, 1, hours, minutes);
 }
 
 // Add the parseDateTime function at the top
@@ -58,7 +48,9 @@ function parseDateTime(date: string, time: string) {
     if (!date) {
       const today = new Date();
       const [timeStr, modifier] = time.split(' ');
-      let [hours, minutes] = timeStr.split(':').map(Number);
+      const timeParts = timeStr.split(':').map(Number);
+      let hours = timeParts[0];
+      const minutes = timeParts[1];
       
       if (modifier === 'PM' && hours !== 12) hours += 12;
       if (modifier === 'AM' && hours === 12) hours = 0;
@@ -68,7 +60,9 @@ function parseDateTime(date: string, time: string) {
     
     const [month, day, year] = date.split('/').map(Number);
     const [timeStr, modifier] = time.split(' ');
-    let [hours, minutes] = timeStr.split(':').map(Number);
+    const timeParts = timeStr.split(':').map(Number);
+    let hours = timeParts[0];
+    const minutes = timeParts[1];
     
     if (modifier === 'PM' && hours !== 12) hours += 12;
     if (modifier === 'AM' && hours === 12) hours = 0;
@@ -160,13 +154,13 @@ export default function DashboardPage() {
           const ordersData = await ordersRes.json();
           if (mounted) {
             setOrders(ordersData.orders || []);
-            setPrevOrderIds((ordersData.orders || []).map((o: any) => o.id));
           }
           // Start polling only after auth
           interval = setInterval(async () => {
             const ordersRes = await fetch('/api/get-orders');
             const ordersData = await ordersRes.json();
-            setOrders((prevOrders) => {
+            setOrders(() => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const newOrderIds = (ordersData.orders || []).map((o: any) => o.id);
               setPrevOrderIds(newOrderIds);
               return ordersData.orders || [];
@@ -184,16 +178,7 @@ export default function DashboardPage() {
       mounted = false;
       if (interval) clearInterval(interval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
-
-  const updateOrderStatus = (orderId: string, newStatus: Order['status']) => {
-    setOrders(prevOrders =>
-      prevOrders.map(order =>
-        order.id === orderId ? { ...order, status: newStatus } : order
-      )
-    );
-  };
 
   const getStatusColor = (status: Order['status']) => {
     switch (status) {

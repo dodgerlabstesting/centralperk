@@ -1,29 +1,29 @@
 import admin from '@/lib/firebaseAdmin';
 import { NextResponse } from 'next/server';
-import { MongoClient, ObjectId } from 'mongodb';
+import { MongoClient } from 'mongodb';
 import { checkAuth } from '@/lib/auth-check';
 import crypto from 'crypto';
 
-// Send FCM notification to user
-async function sendOrderReadyNotification(fcmToken: string) {
-  try {
-    // Check if Firebase is properly initialized with credentials
-    if (!admin || !admin.apps.length || !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-      return false;
-    }
-    
-    await admin.messaging().send({
-      token: fcmToken,
-      notification: {
-        title: 'Order Ready!',
-        body: 'Your order is ready! Please pick it up at Central Perk.',
-      },
-    });
-    return true;
-  } catch (err) {
-    return false;
-  }
-}
+// Send FCM notification to user - currently unused but kept for future implementation
+// async function sendOrderReadyNotification(fcmToken: string) {
+//   try {
+//     // Check if Firebase is properly initialized with credentials
+//     if (!admin || !admin.apps.length || !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+//       return false;
+//     }
+//     
+//     await admin.messaging().send({
+//       token: fcmToken,
+//       notification: {
+//         title: 'Order Ready!',
+//         body: 'Your order is ready! Please pick it up at Central Perk.',
+//       },
+//     });
+//     return true;
+//   } catch (_err) {
+//     return false;
+//   }
+// }
 
 // Helper function to hash password
 function hashPassword(password: string): string {
@@ -53,7 +53,7 @@ export async function GET() {
       })
       .toArray();
     return NextResponse.json({ users });
-  } catch (err) {
+  } catch (_err) {
     return NextResponse.json({ users: [] });
   } finally {
     await client.close();
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
       success: true, 
       userId: result.insertedId 
     });
-  } catch (err) {
+  } catch (_err) {
     return NextResponse.json(
       { error: 'Failed to create barista' },
       { status: 500 }

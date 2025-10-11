@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import getClient from '@/lib/mongodb';
 import { addSecurityHeaders } from '@/lib/security';
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     // Connect to MongoDB
     const client = await getClient();

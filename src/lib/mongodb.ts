@@ -51,12 +51,14 @@ export async function getClient(): Promise<MongoClient> {
 
 // Safe query builder to prevent NoSQL injection
 export class SafeQuery {
-  private query: any = {};
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private query: Record<string, any> = {};
 
   static create(): SafeQuery {
     return new SafeQuery();
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   equals(field: string, value: any): SafeQuery {
     const sanitizedField = this.sanitizeFieldName(field);
     const sanitizedValue = sanitizeInput(value);
@@ -64,6 +66,7 @@ export class SafeQuery {
     return this;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   in(field: string, values: any[]): SafeQuery {
     const sanitizedField = this.sanitizeFieldName(field);
     const sanitizedValues = values.slice(0, 100).map(v => sanitizeInput(v)); // Limit array size
@@ -71,24 +74,28 @@ export class SafeQuery {
     return this;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   gt(field: string, value: any): SafeQuery {
     const sanitizedField = this.sanitizeFieldName(field);
     this.query[sanitizedField] = { $gt: sanitizeInput(value) };
     return this;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   lt(field: string, value: any): SafeQuery {
     const sanitizedField = this.sanitizeFieldName(field);
     this.query[sanitizedField] = { $lt: sanitizeInput(value) };
     return this;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   lte(field: string, value: any): SafeQuery {
     const sanitizedField = this.sanitizeFieldName(field);
     this.query[sanitizedField] = { $lte: sanitizeInput(value) };
     return this;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   gte(field: string, value: any): SafeQuery {
     const sanitizedField = this.sanitizeFieldName(field);
     this.query[sanitizedField] = { $gte: sanitizeInput(value) };
@@ -120,12 +127,14 @@ export class SafeQuery {
     return field.replace(/[^a-zA-Z0-9_.]/g, '').substring(0, 50);
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   build(): any {
     return this.query;
   }
 }
 
 // Safe database operations
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function safeFind(collection: any, query: any, options: any = {}) {
   try {
     const safeOptions = {
@@ -146,6 +155,7 @@ export async function safeFind(collection: any, query: any, options: any = {}) {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function safeFindOne(collection: any, query: any, options: any = {}) {
   try {
     const safeOptions = {
@@ -165,6 +175,7 @@ export async function safeFindOne(collection: any, query: any, options: any = {}
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function safeInsertOne(collection: any, document: any) {
   try {
     const sanitizedDocument = sanitizeInput(document);
@@ -179,6 +190,7 @@ export async function safeInsertOne(collection: any, document: any) {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function safeUpdateOne(collection: any, filter: any, update: any, options: any = {}) {
   try {
     const sanitizedFilter = sanitizeInput(filter);
@@ -199,6 +211,7 @@ export async function safeUpdateOne(collection: any, filter: any, update: any, o
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function safeDeleteOne(collection: any, filter: any) {
   try {
     const sanitizedFilter = sanitizeInput(filter);
@@ -213,6 +226,7 @@ export async function safeDeleteOne(collection: any, filter: any) {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function safeDeleteMany(collection: any, filter: any) {
   try {
     const sanitizedFilter = sanitizeInput(filter);

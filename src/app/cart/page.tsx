@@ -6,15 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import {
   Coffee,
-  Croissant,
-  Sandwich,
-  Cake,
-  GlassWater,
   ShoppingCart,
-  Trash2,
   PartyPopper,
   ChevronLeft,
-  Clock,
   Plus,
   Minus,
   Loader2

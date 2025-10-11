@@ -6,6 +6,7 @@ import { CheckCircle, Clock, ArrowLeft, Coffee, MapPin, Phone, User, Download, C
 import Link from 'next/link';
 
 export default function OrderSummaryPage() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [order, setOrder] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
@@ -76,7 +77,7 @@ export default function OrderSummaryPage() {
           </div>
           <h2 className="text-3xl font-bold text-gray-900 mb-3">No Order Found</h2>
           <p className="text-gray-600 mb-8 leading-relaxed">
-            It looks like you haven't placed an order yet. Start exploring our delicious menu!
+            It looks like you haven&apos;t placed an order yet. Start exploring our delicious menu!
           </p>
           <Link href="/menu">
             <button className="w-full bg-gray-900 hover:bg-gray-800 text-white py-4 rounded-2xl font-semibold transition-all duration-200 active:scale-[0.98]">
@@ -89,6 +90,7 @@ export default function OrderSummaryPage() {
   }
 
   const calculateOriginalTotal = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return order.items.reduce((sum: number, item: any) => {
       const originalPrice = Math.floor(Number(item.price) * 2.5);
       return sum + (originalPrice * item.quantity);
@@ -223,6 +225,7 @@ export default function OrderSummaryPage() {
             <span className="text-sm font-normal text-gray-500">{order.items.length} {order.items.length === 1 ? 'item' : 'items'}</span>
           </h3>
           <div className="space-y-3">
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {order.items.map((item: any, idx: number) => {
               const originalPrice = Math.floor(Number(item.price) * 2.5);
               const itemSavings = (originalPrice - Number(item.price)) * item.quantity;

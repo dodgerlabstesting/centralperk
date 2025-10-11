@@ -49,7 +49,7 @@ function LoginContent() {
         setError(data.message || 'Login failed');
         setIsLoading(false);
       }
-    } catch (err) {
+    } catch (_err) {
       setError('An error occurred. Please try again.');
       setIsLoading(false);
     }

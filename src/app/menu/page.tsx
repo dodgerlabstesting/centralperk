@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCart } from '@/context/CartContext';
 import { MenuItem, MenuCategory } from '@/data/menu';
-import { Search, SearchX, Plus, Minus, ShoppingCart, Frown, LogOut, Menu as MenuIcon, Clock, Zap, Coffee, Hamburger } from 'lucide-react';
-import Navbar from '@/components/Navbar';
+import { Search, SearchX, Plus, Minus, ShoppingCart, Frown, Coffee, Hamburger } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import MenuSidebar from '@/components/MenuSidebar';
@@ -27,7 +26,6 @@ export default function MenuPage() {
   const [isMenuLoading, setIsMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState<string | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
-
   // Add authentication check
   useEffect(() => {
     const checkAuth = async () => {
@@ -423,7 +421,7 @@ export default function MenuPage() {
       {/* What's On Your Mind - Hide when searching */}
       {!searchTerm && (
         <div className="px-4 py-6 mt-2 bg-white">
-          <h2 className="text-xl font-bold text-gray-900 mb-6 text-center sm:text-left">What's On Your Mind?</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-6 text-center sm:text-left">What&apos;s On Your Mind?</h2>
           <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
             {categoryQuickAccess.map((category) => (
               <motion.button
@@ -660,7 +658,7 @@ export default function MenuPage() {
 
             {/* Description */}
             <p className="text-gray-600 text-center mb-6 text-sm">
-              You'll see all menu items, including non-veg dishes from our cafe
+              You&apos;ll see all menu items, including non-veg dishes from our cafe
             </p>
 
             {/* Buttons */}

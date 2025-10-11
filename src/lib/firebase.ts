@@ -94,6 +94,7 @@ export const setupRecaptcha = (containerId: string, timeoutMs: number = 10000) =
       container.innerHTML = '';
 
       // Configure for invisible reCAPTCHA v2 only
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const config: any = {
         size: 'invisible',
         callback: () => {
@@ -123,12 +124,13 @@ export const sendOTP = async (phoneNumber: string, recaptchaVerifier: RecaptchaV
   try {
     const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
     return confirmationResult;
-  } catch (error: any) {
+  } catch (error) {
     throw error;
   }
 };
 
 // Utility function to save authentication state
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const saveAuthState = (user: any, role: string = 'customer') => {
   const authData = {
     username: user.displayName || user.phoneNumber || user.email,

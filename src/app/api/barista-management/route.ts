@@ -23,7 +23,7 @@ export async function GET() {
       .toArray();
     
     return NextResponse.json({ baristas });
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json({ error: 'Failed to fetch baristas' }, { status: 500 });
   } finally {
     await client.close();
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ success: true, userId: result.insertedId });
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json({ 
       error: 'Failed to create barista account' 
     }, { status: 500 });
@@ -139,7 +139,7 @@ export async function DELETE(req: Request) {
       message: 'Barista deleted successfully' 
     });
     
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json({ 
       error: 'Failed to delete barista account' 
     }, { status: 500 });

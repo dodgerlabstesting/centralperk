@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
-import { randomBytes } from 'crypto';
 import {
   sanitizeInput,
   isValidEmail,
@@ -99,6 +98,7 @@ export async function POST(req: NextRequest) {
 
     // Apply email-based rate limiting
     const emailKey = `email:${email.toLowerCase()}`;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const emailRateCheck = otpEmailRateLimit({ ...req, ip: emailKey } as any);
     if (!emailRateCheck.allowed) {
       logSecurityEvent('OTP_EMAIL_RATE_LIMIT_EXCEEDED', req, { email });
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
       success: true, 
       sessionId: sessionId 
     });
-  } catch (err) {
+  } catch (_err) {
     return NextResponse.json({ success: false, message: 'Failed to send OTP' }, { status: 500 });
   }
 }

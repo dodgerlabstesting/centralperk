@@ -21,6 +21,7 @@ export async function checkAuth(requiredRole?: 'admin' | 'barista'): Promise<{
     }
 
     // Verify JWT token instead of parsing plain JSON
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const decoded = jwt.verify(authCookie.value, JWT_SECRET) as any;
     
     if (!decoded || !decoded.role || !decoded.userId) {

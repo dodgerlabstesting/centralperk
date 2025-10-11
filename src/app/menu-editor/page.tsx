@@ -492,7 +492,7 @@ export default function MenuEditorPage() {
               <span className="text-sm text-gray-600">Active filters:</span>
               {searchQuery && (
                 <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-md text-sm flex items-center gap-1">
-                  Search: "{searchQuery}"
+                  Search: &quot;{searchQuery}&quot;
                   <button onClick={() => setSearchQuery('')} className="hover:text-blue-900">
                     <X className="w-3 h-3" />
                   </button>
@@ -672,7 +672,7 @@ export default function MenuEditorPage() {
                 
                 <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <p className="text-sm text-gray-700">
-                    Are you sure you want to delete <strong className="text-gray-900">"{itemToDelete.name}"</strong>?
+                    Are you sure you want to delete <strong className="text-gray-900">&quot;{itemToDelete.name}&quot;</strong>?
                   </p>
                 </div>
 

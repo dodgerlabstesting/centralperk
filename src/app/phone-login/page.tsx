@@ -83,8 +83,10 @@ export default function PhoneLoginPage() {
         
         setRecaptchaVerifier(verifier);
         
-      } catch (error: any) {
-        console.error('Failed to initialize reCAPTCHA (attempt ' + (retryAttempt + 1) + '):', error);
+      } catch (error) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const err = error as any;
+        console.error('Failed to initialize reCAPTCHA (attempt ' + (retryAttempt + 1) + '):', err);
         
         if (!isMounted) return;
         
@@ -99,9 +101,9 @@ export default function PhoneLoginPage() {
         }
         
         // Show error after all retries failed
-        if (error.message?.includes('timed out')) {
+        if (err.message?.includes('timed out')) {
           setError('Security verification is taking longer than expected. Please check your internet connection and refresh the page.');
-        } else if (error.message?.includes('not found')) {
+        } else if (err.message?.includes('not found')) {
           setError('Page not fully loaded. Please refresh and try again.');
         } else {
           setError('Failed to initialize security verification. Please refresh the page and try again.');
@@ -203,7 +205,9 @@ export default function PhoneLoginPage() {
       setStep('otp');
       // Focus first OTP input when step changes
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
-    } catch (err: any) {
+    } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const err = error as any;
       console.error('Error sending OTP:', err);
 
       // Handle specific Firebase errors
@@ -282,7 +286,9 @@ export default function PhoneLoginPage() {
         // If API fails, proceed to registration
         setStep('details');
       }
-    } catch (err: any) {
+    } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const err = error as any;
       console.error('Error verifying OTP:', err);
 
       if (err.code === 'auth/invalid-verification-code') {

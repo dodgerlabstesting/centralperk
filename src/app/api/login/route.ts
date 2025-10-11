@@ -14,7 +14,7 @@ import {
   isSuspiciousRequest,
   validatePayloadSize
 } from '@/lib/security';
-import getClient, { SafeQuery, safeFindOne } from '@/lib/mongodb';
+import getClient, { safeFindOne } from '@/lib/mongodb';
 
 const loginRateLimit = createRateLimiter(5, 15 * 60 * 1000); // 5 attempts per 15 minutes
 const globalRateLimit = createRateLimiter(20, 60 * 1000); // 20 requests per minute
@@ -150,9 +150,6 @@ export async function POST(req: NextRequest) {
       ));
     }
 
-    // Log username and encrypted entered password (do NOT log plaintext password)
-    const encryptedEnteredPassword = await bcrypt.hash(rawPassword, 10);
-
   // Verify password - support both bcrypt and legacy SHA-256 hex stored hashes
     let isValidPassword = false;
     const storedHash = String(user.password || '');
@@ -175,7 +172,7 @@ export async function POST(req: NextRequest) {
         // Fallback try bcrypt compare
         isValidPassword = await bcrypt.compare(rawPassword, storedHash);
       }
-    } catch (err) {
+    } catch (_err) {
       isValidPassword = false;
     }
     

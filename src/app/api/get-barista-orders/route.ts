@@ -20,7 +20,7 @@ export async function GET() {
       .sort({ date: 1, time: 1 })
       .toArray();
     return NextResponse.json({ orders });
-  } catch (err) {
+  } catch (_err) {
     return NextResponse.json({ orders: [] });
   } finally {
     await client.close();

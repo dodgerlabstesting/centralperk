@@ -32,6 +32,7 @@ export function createRateLimiter(maxRequests = 100, windowMs = 15 * 60 * 1000) 
 }
 
 // Input sanitization functions
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function sanitizeInput(input: any): any {
   if (typeof input === 'string') {
     // Remove potential NoSQL injection patterns
@@ -54,7 +55,8 @@ export function sanitizeInput(input: any): any {
   }
   
   if (typeof input === 'object' && input !== null) {
-    const sanitized: any = {};
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sanitized: Record<string, any> = {};
     let keyCount = 0;
     for (const [key, value] of Object.entries(input)) {
       if (keyCount >= 50) break; // Limit object size
@@ -173,7 +175,7 @@ export function validatePayloadSize(req: NextRequest, maxSize: number = 1024 * 1
 // Check for suspicious request patterns
 export function isSuspiciousRequest(req: NextRequest): boolean {
   const userAgent = req.headers.get('user-agent') || '';
-  const referer = req.headers.get('referer') || '';
+  // const referer = req.headers.get('referer') || ''; // Currently unused
   
   // Check for suspicious user agents
   const suspiciousAgents = [
@@ -205,8 +207,10 @@ export function isSuspiciousRequest(req: NextRequest): boolean {
 }
 
 // Log security events
-export function logSecurityEvent(type: string, req: NextRequest, details: any = {}) {
-  const event = {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function logSecurityEvent(type: string, req: NextRequest, details: Record<string, any> = {}) {
+  // Event logging - currently just console.log, can be extended to external services
+  const _event = {
     timestamp: new Date().toISOString(),
     type,
     ip: req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown',

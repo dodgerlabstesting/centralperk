@@ -34,7 +34,7 @@ export function middleware(request: NextRequest) {
       const JWT_SECRET = process.env.JWT_SECRET || 'your-fallback-secret-key';
       jwt.verify(customerAuthCookie.value, JWT_SECRET);
       return response;
-    } catch (error) {
+    } catch (_error) {
       const redirectResponse = NextResponse.redirect(new URL('/phone-login', request.url));
       redirectResponse.cookies.delete('customerAuth');
       addSecurityHeaders(redirectResponse);
@@ -59,6 +59,7 @@ export function middleware(request: NextRequest) {
   try {
     // Verify JWT token instead of parsing plain JSON
     const JWT_SECRET = process.env.JWT_SECRET || 'your-fallback-secret-key';
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const decoded = jwt.verify(authCookie.value, JWT_SECRET) as any;
     
     // Extract user information from JWT payload
@@ -88,7 +89,7 @@ export function middleware(request: NextRequest) {
     response.headers.set('x-user-role', user.role);
     
     return response;
-  } catch (error) {
+  } catch (_error) {
     
     // Clear invalid auth cookie
     const redirectResponse = NextResponse.redirect(loginUrl);

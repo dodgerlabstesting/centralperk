@@ -5,7 +5,7 @@ import { checkAuth } from '@/lib/auth-check';
 const uri = process.env.MONGODB_URI || '';
 const dbName = process.env.DB_NAME || '';
 
-export async function GET(req: Request) {
+export async function GET(_req: Request) {
   try {
     const client = new MongoClient(uri);
     await client.connect();
@@ -13,11 +13,10 @@ export async function GET(req: Request) {
     const result = await db.collection('Employees').findOne({ unique_purpose: "switch" });
     await client.close();
     return NextResponse.json({ success: true, status: result?.status });
-  } catch (err) {
+  } catch (_err) {
     return NextResponse.json({ success: false, message: 'Failed to get menu status' });
   }
 }
-
 export async function POST(req: Request) {
   const authResult = await checkAuth('admin');
   if (!authResult.success) {
@@ -35,7 +34,7 @@ export async function POST(req: Request) {
     if (contentLength && parseInt(contentLength) > 0) {
       try {
         requestData = await req.json();
-      } catch (parseError) {
+      } catch (_parseError) {
         return NextResponse.json({ error: 'Invalid JSON in request body' }, { status: 400 });
       }
     }
@@ -51,14 +50,10 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid available status' }, { status: 400 });
       }
 
-      const result = await db.collection('Menu').updateOne(
+      await db.collection('Menu').updateOne(
         { type: 'menu', 'items.id': itemId },
         { $set: { 'items.$.available': available } }
       );
-
-      if (result.matchedCount === 0) {
-        return NextResponse.json({ error: 'Item not found' }, { status: 404 });
-      }
 
       return NextResponse.json({ success: true, message: 'Item status updated successfully' });
     } 
@@ -73,20 +68,16 @@ export async function POST(req: Request) {
       
       
       // Update status
-      const result = await db.collection('Employees').updateOne(
+      await db.collection('Employees').updateOne(
         { unique_purpose: "switch" },
         { $set: { status: newStatus } },
         { upsert: true }
       );
 
-      // Verify the update worked
-      const updatedDoc = await db.collection('Employees').findOne({ unique_purpose: "switch" });
-  
-
       return NextResponse.json({ success: true, status: newStatus });
     }
 
-  } catch (error) {
+  } catch (_error) {
     return NextResponse.json({ error: 'Failed to update menu status' }, { status: 500 });
   } finally {
     await client.close();

@@ -4,15 +4,12 @@ import {
   createRateLimitResponse,
   addSecurityHeaders,
   logSecurityEvent,
-  validatePayloadSize,
-  sanitizeInput,
-  isValidPhone
+  validatePayloadSize
 } from '@/lib/security';
 import getClient, { SafeQuery, safeFind } from '@/lib/mongodb';
 import { checkCustomerAuth } from '@/lib/auth-check';
 
 const getCustomerOrdersRateLimit = createRateLimiter(30, 60 * 1000);
-
 export async function GET(req: NextRequest) {
   try {
     // Check customer authentication

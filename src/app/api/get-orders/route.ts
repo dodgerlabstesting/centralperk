@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { MongoClient } from 'mongodb';
 import { checkAuth } from '@/lib/auth-check';
 import {
   createRateLimiter,
@@ -53,7 +52,8 @@ export async function GET(req: NextRequest) {
     const dateTo = sanitizeInput(url.searchParams.get('dateTo') || '');
 
     // Build safe query filter
-    const filter: any = {};
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const filter: Record<string, any> = {};
     
     if (status) {
       // Validate status against allowed values

@@ -53,7 +53,9 @@ function parseDateTime(date: string, time: string) {
 
     // Parse time in format "HH:MM AM/PM"
     const [timeStr, modifier] = time.split(' ');
-    let [hours, minutes] = timeStr.split(':').map(Number);
+    const timeParts = timeStr.split(':').map(Number);
+    let hours = timeParts[0];
+    const minutes = timeParts[1];
 
     // Convert to 24-hour format
     if (modifier === 'PM' && hours !== 12) hours += 12;
@@ -216,6 +218,7 @@ export default function OrdersPage() {
                     )}
                   </div>
 
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                   <Select value={filterType} onValueChange={(value) => setFilterType(value as any)}>
                     <SelectTrigger className="w-full sm:w-[200px] h-11 border-slate-200">
                       <SelectValue placeholder="Filter by..." />

@@ -17,8 +17,7 @@ import {
   ArrowRight,
   Filter,
   Trash2,
-  Edit3,
-  MoreVertical,
+  Edit3
 } from "lucide-react";
 import {
   Dialog,
@@ -44,6 +43,7 @@ interface Order {
   status: 'payment_verification_pending' | 'pending' | 'ready' | 'delivered';
   time: string;
   date?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   _id?: any;
 }
 interface MenuItem {
@@ -60,8 +60,8 @@ export default function BaristaDashboardPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [selectedTab, setSelectedTab] = useState<'pending' | 'delivered'>('pending');
   const [loadingOrderId, setLoadingOrderId] = useState<string | null>(null);
-  const [prevOrderIds, setPrevOrderIds] = useState<string[]>([]);
-  const [currentSlides, setCurrentSlides] = useState<Record<string, number>>({});
+  const [_prevOrderIds, setPrevOrderIds] = useState<string[]>([]);
+  const [currentSlides] = useState<Record<string, number>>({});
 
   // Search and filter state
   const [searchTerm, setSearchTerm] = useState('');
@@ -118,6 +118,7 @@ export default function BaristaDashboardPage() {
           
           if (mounted) {
             setOrders(initialOrders);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const ids = initialOrders.map((o: any) => o.id);
             setPrevOrderIds(ids);
             prevIds = [...ids];
@@ -135,6 +136,7 @@ export default function BaristaDashboardPage() {
                 if (!mounted) return;
 
                 const newOrders = ordersData.orders || [];
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const newOrderIds = newOrders.map((o: any) => o.id);
 
                 // Only trigger sound if there are strictly more new orders than before
@@ -214,8 +216,14 @@ export default function BaristaDashboardPage() {
     // If dates are equal, compare times
     const [timeStrA, modifierA] = a.time.split(' ');
     const [timeStrB, modifierB] = b.time.split(' ');
-    let [hoursA, minutesA] = timeStrA.split(':').map(Number);
-    let [hoursB, minutesB] = timeStrB.split(':').map(Number);
+    
+    const timePartsA = timeStrA.split(':').map(Number);
+    const timePartsB = timeStrB.split(':').map(Number);
+    
+    let hoursA = timePartsA[0];
+    const minutesA = timePartsA[1];
+    let hoursB = timePartsB[0];
+    const minutesB = timePartsB[1];
 
     // AM comes before PM
     if (modifierA !== modifierB) {
@@ -247,10 +255,10 @@ export default function BaristaDashboardPage() {
   const isTimeInRange = (orderTime: string, rangeStart: string, rangeEnd: string) => {
     const parseTime = (timeStr: string) => {
       const [time, modifier] = timeStr.split(' ');
-      let [hours, minutes] = time.split(':').map(Number);
+      const [hours, minutes] = time.split(':').map(Number);
 
-      if (modifier === 'PM' && hours !== 12) hours += 12;
-      if (modifier === 'AM' && hours === 12) hours = 0;
+      if (modifier === 'PM' && hours !== 12) return (hours + 12) * 60 + minutes;
+      if (modifier === 'AM' && hours === 12) return minutes;
 
       return hours * 60 + minutes;
     };

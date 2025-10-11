@@ -82,6 +82,7 @@ export default function BaristaManagementPage() {
     }
 
     checkAuthAndFetchData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const fetchBaristas = async () => {
@@ -167,9 +168,11 @@ export default function BaristaManagementPage() {
       setAddingBarista(false);
       alert('✅ Barista added successfully!');
       
-    } catch (error: any) {
-      console.error('Network error:', error);
-      alert(`❌ Network Error: ${error.message || 'Unable to connect to server. Please check your connection and try again.'}`);
+    } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const err = error as any;
+      console.error('Network error:', err);
+      alert(`❌ Network Error: ${err.message || 'Unable to connect to server. Please check your connection and try again.'}`);
     }
   };
 
@@ -206,9 +209,11 @@ export default function BaristaManagementPage() {
       setBaristas(prev => prev.filter(b => b._id !== baristaToDelete));
       alert('✅ Barista account has been deleted successfully!');
       
-    } catch (error: any) {
-      console.error('Network error:', error);
-      alert(`❌ Network Error: ${error.message || 'Unable to connect to server. Please try again.'}`);
+    } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const err = error as any;
+      console.error('Network error:', err);
+      alert(`❌ Network Error: ${err.message || 'Unable to connect to server. Please try again.'}`);
     } finally {
       setShowConfirmModal(false);
       setBaristaToDelete(null);
@@ -218,11 +223,6 @@ export default function BaristaManagementPage() {
   const openDeleteModal = (baristaId: string) => {
     setBaristaToDelete(baristaId);
     setShowConfirmModal(true);
-  };
-
-  const handleLogout = async () => {
-    await fetch('/api/logout', { method: 'POST' });
-    router.replace('/login');
   };
 
   // Show loading spinner while checking authentication
