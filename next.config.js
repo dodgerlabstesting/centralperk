@@ -3,7 +3,7 @@
 const path = require('path');
 
 const nextConfig = {
-  output: 'standalone',
+  // output: 'standalone',
   
   // Security headers configuration
   async headers() {
