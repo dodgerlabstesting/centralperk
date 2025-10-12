@@ -168,6 +168,12 @@ export default function PhoneLoginPage() {
     if (e.key === 'Backspace' && !otp[index] && index > 0) {
       // Focus previous input on backspace if current is empty
       otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'Enter') {
+      // Submit OTP verification on Enter key
+      e.preventDefault();
+      if (otp.every(digit => digit !== '')) {
+        handleVerifyOTP();
+      }
     }
   };
 
