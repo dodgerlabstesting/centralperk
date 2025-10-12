@@ -10,7 +10,7 @@ This is a **full-stack web application**, fully responsive and optimized for mob
 The goal of **Central Perk** is to simplify the café ordering experience by allowing customers to:
 - **Scan a QR code** at their table and order. 
 - **Browse the menu**, customize orders, and place them online.
-- Track order status in real-time.  
+- Track order status in real-time. 
 - Make **secure payments** seamlessly.
 - otp verification and admin logins and barista login and signups.
 -  security checks and data validations for pages.
