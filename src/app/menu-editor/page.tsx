@@ -24,6 +24,7 @@ import Image from 'next/image';
 import { MenuItem, MenuCategory } from '@/data/menu';
 import ImageCropper from '@/components/ImageCropper';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { hashString } from '@/lib/utils';
 
 export default function MenuEditorPage() {
   // Authentication states
@@ -264,7 +265,7 @@ export default function MenuEditorPage() {
 
     const itemData = {
       ...editForm,
-      id: editForm.id || Date.now().toString(),
+      id: editForm.id || hashString(editForm.name + Date.now().toString()),
       available: editForm.available ?? true,
       tags: editForm.tags || [],
       foodType: editForm.foodType || 'veg'

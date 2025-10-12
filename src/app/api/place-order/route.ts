@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const sanitizedBody = sanitizeInput(body);
 
-    const { customerName, phno, items, totalAmount } = sanitizedBody;
+    const { customerName, phno, items } = sanitizedBody;
 
     // Validation
     const errors: string[] = [];
@@ -72,16 +72,11 @@ export async function POST(req: NextRequest) {
       errors.push('Invalid characters in phone number');
     }
 
-    // Items
+    // Items - now expecting only id and quantity
     if (!items || !Array.isArray(items) || items.length === 0) {
       errors.push('Order must contain at least one item');
     } else if (items.length > 50) {
       errors.push('Too many items in order (max 50)');
-    }
-
-    // Total
-    if (!totalAmount || typeof totalAmount !== 'number' || totalAmount <= 0 || totalAmount > 100000) {
-      errors.push('Total amount must be between ₹1 and ₹1,00,000');
     }
 
     if (errors.length > 0) {
@@ -109,48 +104,86 @@ export async function POST(req: NextRequest) {
       Math.floor(Math.random() * 10);
     const orderId = `ORD-${dateStr}-${randomCode}`;
 
-    // Calculate server-side total to prevent manipulation
+    // Fetch menu items from database to get actual prices and details
+    const client = await getClient();
+    const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
+    const menuCollection = db.collection('Menu');
+    
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const menuDoc: any = await menuCollection.findOne({ type: 'menu' });
+    if (!menuDoc || !menuDoc.items) {
+      logSecurityEvent('ORDER_MENU_NOT_FOUND', req);
+      return addSecurityHeaders(
+        NextResponse.json(
+          { success: false, message: 'Menu not available. Please try again later.' },
+          { status: 500 }
+        )
+      );
+    }
+
+    // Create a map of menu items by ID for quick lookup
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const menuItemsMap = new Map<string, any>(
+      menuDoc.items.map((item: { id: string }) => [item.id, item])
+    );
+
+    // Validate and calculate total from database prices
     let calculatedTotal = 0;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const validatedItems = items.map((item: any, i: number) => {
       if (!item || typeof item !== 'object') {
         throw new Error(`Item ${i + 1} is invalid`);
       }
-      const name = String(item.name || '').trim();
-      const price = parseFloat(item.price) || 0;
+      
+      const itemId = String(item.id || '').trim();
       const quantity = parseInt(item.quantity) || 0;
 
-      if (!name || detectInjectionPatterns(name)) {
-        throw new Error(`Invalid name for item ${i + 1}`);
+      if (!itemId) {
+        throw new Error(`Item ${i + 1} is missing ID`);
       }
-      if (price <= 0 || price > 10000) {
-        throw new Error(`Invalid price for item ${i + 1}`);
-      }
+      
       if (quantity <= 0 || quantity > 100) {
         throw new Error(`Invalid quantity for item ${i + 1}`);
       }
 
-      calculatedTotal += price * quantity;
+      // Look up item in menu database
+      const menuItem = menuItemsMap.get(itemId);
+      if (!menuItem) {
+        throw new Error(`Item ${i + 1} not found in menu`);
+      }
+
+      // Check if item is available
+      if (menuItem.available === false) {
+        throw new Error(`${menuItem.name} is currently unavailable`);
+      }
+
+      const price = parseFloat(menuItem.price) || 0;
+      if (price <= 0) {
+        throw new Error(`Invalid price for ${menuItem.name}`);
+      }
+
+      const itemTotal = price * quantity;
+      calculatedTotal += itemTotal;
 
       return {
-        name,
+        id: itemId,
+        name: menuItem.name,
         price: Math.round(price * 100) / 100,
         quantity,
-        category: item.category ? String(item.category).trim() : undefined,
-        foodType: item.foodType && ['veg', 'non-veg', 'egg'].includes(item.foodType) ? item.foodType : undefined,
-        total: price * quantity,
+        category: menuItem.category,
+        foodType: menuItem.foodType,
+        total: Math.round(itemTotal * 100) / 100,
       };
     });
 
-    // Ensure total matches (within tolerance)
-    if (Math.abs(calculatedTotal - totalAmount) > 1) {
-      logSecurityEvent('PRICE_MANIPULATION_ATTEMPT', req, {
-        submittedTotal: totalAmount,
+    // Validate total is within reasonable bounds
+    if (calculatedTotal <= 0 || calculatedTotal > 100000) {
+      logSecurityEvent('ORDER_TOTAL_OUT_OF_BOUNDS', req, {
         calculatedTotal,
       });
       return addSecurityHeaders(
         NextResponse.json(
-          { success: false, message: 'Order total mismatch' },
+          { success: false, message: 'Order total out of acceptable range' },
           { status: 400 }
         )
       );
@@ -171,9 +204,7 @@ export async function POST(req: NextRequest) {
       userAgent: req.headers.get('user-agent') || 'unknown',
     };
 
-  // Insert into DB
-  const client = await getClient();
-    const db = client.db(process.env.DB_NAME || 'CentralPerkCafe');
+    // Insert into DB (reuse the same client and db)
     const ordersCollection = db.collection('Orders');
     const result = await safeInsertOne(ordersCollection, orderDocument);
 

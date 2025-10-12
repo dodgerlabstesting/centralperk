@@ -64,32 +64,19 @@ export default function CartPage() {
       const customerName = typeof window !== 'undefined' ? localStorage.getItem('userName') || '' : '';
       const phno = typeof window !== 'undefined' ? localStorage.getItem('userPhno') || '' : '';
 
-      // Prepare order items WITHOUT image for API (reduce payload size)
+      // Prepare order items - ONLY send id and quantity for security
+      // Server will fetch actual prices and details from the database
       const orderItems = state.items.map(item => ({
-        name: item.name,
-        price: item.price,
-        quantity: item.quantity,
-        category: item.category,
-        foodType: item.foodType
+        id: item.id,
+        quantity: item.quantity
       }));
 
-      // Prepare order items WITH image for localStorage only
-      const itemsWithImage = state.items.map(item => ({
-        name: item.name,
-        price: item.price,
-        quantity: item.quantity,
-        category: item.category,
-        foodType: item.foodType,
-        image: item.image
-      }));
-
-      // Prepare order object for API (without images)
+      // Prepare order object for API (only IDs and quantities)
       const order = {
         customerName,
         phno,
         items: orderItems,
-        totalAmount: state.total,
-        // id, status, timestamp will be set by the API
+        // Note: totalAmount is NOT sent - server calculates it from DB prices
       };
 
       // Send order to backend
@@ -99,8 +86,19 @@ export default function CartPage() {
         body: JSON.stringify(order)
       });
       const data = await res.json();
+      // console.log(data);
       
       if (data.success) {
+        // Prepare items with images for the order summary page (client-side display only)
+        const itemsWithImage = state.items.map(item => ({
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          category: item.category,
+          foodType: item.foodType,
+          image: item.image
+        }));
+
         // Save order summary to localStorage for the summary page (with images)
         if (typeof window !== 'undefined') {
           localStorage.setItem('orderSummary', JSON.stringify({
@@ -108,7 +106,7 @@ export default function CartPage() {
             customerName,
             phno,
             items: itemsWithImage,
-            total: state.total,
+            total: state.total, // Use client-calculated total for display (server has verified the real total)
           }));
         }
 
