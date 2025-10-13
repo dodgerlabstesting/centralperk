@@ -20,7 +20,7 @@ export default function TermsAndConditions() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-            <h1 className="ml-4 text-xl sm:text-2xl font-bold text-gray-900">Terms and Conditions</h1>
+            <h1 className="ml-4 text-xl sm:text-2xl font-bold text-gray-900">Terms & Conditions</h1>
           </div>
         </div>
       </div>
@@ -116,6 +116,10 @@ export default function TermsAndConditions() {
                   <li className="flex items-start">
                     <span className="text-[#7e0bb1] mr-2 mt-1">•</span>
                     <span>If a food item is undercooked, improperly prepared, or fails to meet quality standards, customers are advised to notify the on-duty staff immediately upon collection.</span>
+                  </li>
+                  <li className="flex items-start">
+                    <span className="text-[#7e0bb1] mr-2 mt-1">•</span>
+                    <span className="font-semibold">If the food is not cooked properly, you can avail a replacement within 20 minutes from the time of delivery.</span>
                   </li>
                   <li className="flex items-start">
                     <span className="text-[#7e0bb1] mr-2 mt-1">•</span>
@@ -329,7 +333,7 @@ export default function TermsAndConditions() {
           {/* Footer Note */}
           <div className="mt-8 pt-6 border-t border-gray-200">
             <p className="text-xs sm:text-sm text-center text-gray-500">
-              Last updated: October 9, 2025
+              Last updated: October 13, 2025
             </p>
           </div>
         </div>

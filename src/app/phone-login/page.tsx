@@ -597,7 +597,14 @@ export default function PhoneLoginPage() {
               onClick={() => router.push('/terms')}
               className="text-[#7e0bb1] font-semibold hover:underline"
             >
-              Terms and Conditions
+              Terms & Conditions
+            </button>
+            {' '}and{' '}
+            <button 
+              onClick={() => router.push('/privacy')}
+              className="text-[#7e0bb1] font-semibold hover:underline"
+            >
+              Privacy Policy
             </button>
           </p>
         </div>
