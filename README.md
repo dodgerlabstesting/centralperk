@@ -16,7 +16,7 @@ The goal of **Central Perk** is to simplify the café ordering experience by all
 -  security checks and data validations for pages.
 -  View specific products.
 -  Whatsapp notifications.
- 
+
 For café staff: 
 - Manage incoming orders from a **centralized dashboard**. 
 - Update order status and notify customers.  
