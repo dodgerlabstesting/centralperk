@@ -1,6 +1,5 @@
 "use client";
 import "./globals.css";
-import type { Metadata } from "next";
 import { CartProvider } from "@/context/CartContext";
 import { GlobalOrderCleanup } from "@/components/GlobalOrderCleanup";
 import "@fortawesome/fontawesome-svg-core/styles.css";
@@ -13,7 +12,7 @@ export {};
 declare global {
   interface Window {
     PhonePeCheckout?: {
-      transact: (config: any) => void;
+      transact: (config: Record<string, unknown>) => void;
       closePage: () => void;
     };
   }
