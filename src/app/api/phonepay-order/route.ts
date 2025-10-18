@@ -41,7 +41,7 @@ export async function POST() {
         message: "Payment initiated through PhonePe Checkout",
         merchantUrls: {
           redirectUrl: `${baseUrl}/order-summary`,
-          callbackUrl: `${baseUrl}/place-order`,
+          callbackUrl: `${baseUrl}/api/place-order`,
         },
         paymentModeConfig: {
           enabledPaymentModes: [
