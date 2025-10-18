@@ -19,8 +19,8 @@ The goal of **Central Perk** is to simplify the café ordering experience by all
 
 For café staff: 
 - Manage incoming orders from a **centralized dashboard**. 
-- Update order status and notify customers.  
-- Track analytics and performance metrics. 
+- Update order status and notify customers. 
+- Track analytics and performance metrics.
 
 ---
 
@@ -28,7 +28,7 @@ For café staff:
 
 ### **Frontend** 
 - **React.js + Vite** (Fast development & optimized builds)  
-- **Tailwind CSS** (Responsive UI with modern design)  
+- **Tailwind CSS** (Responsive UI with modern design) 
 - **React Router** (Smooth navigation between pages) 
 - **Framer Motion** (Animations for better UX)  
 

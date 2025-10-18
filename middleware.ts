@@ -108,15 +108,18 @@ function addSecurityHeaders(response: NextResponse) {
   // Content Security Policy - Allow Firebase and reCAPTCHA
   const cspPolicy = [
     "default-src 'self'",
-    // Allow scripts from self, inline scripts (for Next.js), and Google reCAPTCHA
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://www.gstatic.com https://www.google.com/recaptcha/ https://www.google.com https://apis.google.com https://mercury.phonepe.com",
+    // ✅ Allow scripts from Next.js, Google services, and PhonePe
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://www.gstatic.com https://www.google.com/recaptcha/ https://www.google.com https://apis.google.com https://mercury.phonepe.com https://mercury-uat.phonepe.com https://mercury-t2.phonepe.com https://mercury-t3.phonepe.com https://*.phonepe.com",
+    // ✅ Allow inline styles and Google Fonts
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
+    // ✅ Allow images from HTTPS, data URIs, and blobs
     "img-src 'self' data: https: blob:",
-    // Allow connections to Firebase and Google services
-    "connect-src 'self' https://api.github.com https://vercel.live wss://ws-us3.pusher.com https://*.googleapis.com https://*.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net",
-    // Allow iframes from Google reCAPTCHA and PhonePe UAT
-    "frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://mercury-uat.phonepe.com",
+    // ✅ Allow backend + Firebase + PhonePe connections
+    "connect-src 'self' https://api.github.com https://vercel.live wss://ws-us3.pusher.com https://*.googleapis.com https://*.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://mercury.phonepe.com https://mercury-uat.phonepe.com https://mercury-t2.phonepe.com https://mercury-t3.phonepe.com https://*.phonepe.com",
+    // ✅ Allow iframes from Google reCAPTCHA and all PhonePe environments
+    "frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://mercury.phonepe.com https://mercury-uat.phonepe.com https://mercury-t2.phonepe.com https://mercury-t3.phonepe.com https://*.phonepe.com",
+    // ✅ Restrict embedding, form actions, and base URIs
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -1,10 +1,10 @@
 import "./globals.css";
-import type { Metadata } from "next";
 import { CartProvider } from "@/context/CartContext";
 import { GlobalOrderCleanup } from "@/components/GlobalOrderCleanup";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import Script from "next/script";
+import { Metadata } from "next";
 config.autoAddCss = false;
 
 export {};
