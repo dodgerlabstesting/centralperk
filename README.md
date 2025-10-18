@@ -24,7 +24,7 @@ For café staff:
 
 ---
 
-## 🖥️ Tech Stack 
+## 🖥️ Tech Stack
 
 ### **Frontend** 
 - **React.js + Vite** (Fast development & optimized builds)  
