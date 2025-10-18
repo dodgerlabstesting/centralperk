@@ -328,6 +328,7 @@ export default function MenuPage() {
                               initial={{ scale: 0 }}
                               animate={{ scale: 1 }}
                               transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                              onClick={(e) => e.stopPropagation()}
                             >
                               <motion.button
                                 onClick={(e) => {
@@ -357,7 +358,10 @@ export default function MenuPage() {
                             </motion.div>
                           ) : (
                             <motion.button
-                              onClick={() => addItem(item)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                addItem(item);
+                              }}
                               className="bg-white border-2 border-[#f9105e] text-[#f9105e] px-5 py-2 rounded-xl font-bold text-base hover:bg-pink-50 transition-colors shadow-lg"
                               whileHover={{ scale: 1.08 }}
                               whileTap={{ scale: 0.92 }}
@@ -501,6 +505,7 @@ export default function MenuPage() {
                               initial={{ scale: 0 }}
                               animate={{ scale: 1 }}
                               transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                              onClick={(e) => e.stopPropagation()}
                             >
                               <motion.button
                                 onClick={(e) => {
