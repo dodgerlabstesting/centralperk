@@ -3,6 +3,7 @@
 import { NextResponse } from "next/server";
 
 export async function POST() {
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
   try {
     // 1. Get Access Token
     const tokenRes = await fetch(
@@ -39,8 +40,8 @@ export async function POST() {
         type: "PG_CHECKOUT",
         message: "Payment initiated through PhonePe Checkout",
         merchantUrls: {
-          redirectUrl: "http://127.0.0.1:3000/order-summary",
-          callbackUrl: "http://127.0.0.1:3000/place-order",
+          redirectUrl: `${baseUrl}/order-summary`,
+          callbackUrl: `${baseUrl}/place-order`,
         },
         paymentModeConfig: {
           enabledPaymentModes: [
