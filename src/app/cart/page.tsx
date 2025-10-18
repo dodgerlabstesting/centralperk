@@ -85,65 +85,65 @@ export default function CartPage() {
         // Note: totalAmount is NOT sent - server calculates it from DB prices
       };
 
-      // // Send order to backend
-      // const res = await fetch('/api/place-order', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify(order)
-      // });
-      // const data = await res.json();
-      // // console.log(data);
-
-      const res = await fetch("/api/phonepay-order", {
+      // Send order to backend
+      const res = await fetch("/api/place-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(order),
       });
       const data = await res.json();
-      console.log(data.redirectUrl);
-      window.PhonePeCheckout?.transact({
-        tokenUrl: data.redirectUrl,
-        callback: () => {
-          console.log("Payment window closed");
-        },
-        type: "IFRAME",
-      });
+      // console.log(data);
 
-      // if (data.success) {
-      //   // Prepare items with images for the order summary page (client-side display only)
-      //   const itemsWithImage = state.items.map((item) => ({
-      //     name: item.name,
-      //     price: item.price,
-      //     quantity: item.quantity,
-      //     category: item.category,
-      //     foodType: item.foodType,
-      //     image: item.image,
-      //   }));
+      // const res = await fetch("/api/phonepay-order", {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify(order),
+      // });
+      // const data = await res.json();
+      // console.log(data.redirectUrl);
+      // window.PhonePeCheckout?.transact({
+      //   tokenUrl: data.redirectUrl,
+      //   callback: () => {
+      //     // window.location.href = "/order-summary";
+      //   },
+      //   type: "IFRAME",
+      // });
 
-      //   // Save order summary to localStorage for the summary page (with images)
-      //   if (typeof window !== "undefined") {
-      //     localStorage.setItem(
-      //       "orderSummary",
-      //       JSON.stringify({
-      //         billId: data.orderId,
-      //         customerName,
-      //         phno,
-      //         items: itemsWithImage,
-      //         total: state.total, // Use client-calculated total for display (server has verified the real total)
-      //       })
-      //     );
-      //   }
+      if (data.success) {
+        // Prepare items with images for the order summary page (client-side display only)
+        const itemsWithImage = state.items.map((item) => ({
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          category: item.category,
+          foodType: item.foodType,
+          image: item.image,
+        }));
 
-      //   // Navigate first, then clear cart after navigation starts
-      //   router.replace("/order-summary");
-      //   // Small delay to ensure navigation has started before clearing cart
-      //   setTimeout(() => {
-      //     clearCart();
-      // }, 100);
-      // } else {
-      //   setIsPlacingOrder(false);
-      //   alert(data.message || "Failed to place order. Please try again.");
-      // }
+        // Save order summary to localStorage for the summary page (with images)
+        if (typeof window !== "undefined") {
+          localStorage.setItem(
+            "orderSummary",
+            JSON.stringify({
+              billId: data.orderId,
+              customerName,
+              phno,
+              items: itemsWithImage,
+              total: state.total, // Use client-calculated total for display (server has verified the real total)
+            })
+          );
+        }
+
+        // Navigate first, then clear cart after navigation starts
+        router.replace("/order-summary");
+        // Small delay to ensure navigation has started before clearing cart
+        setTimeout(() => {
+          clearCart();
+        }, 100);
+      } else {
+        setIsPlacingOrder(false);
+        alert(data.message || "Failed to place order. Please try again.");
+      }
     } catch (error) {
       setIsPlacingOrder(false);
       console.error("Error placing order:", error);

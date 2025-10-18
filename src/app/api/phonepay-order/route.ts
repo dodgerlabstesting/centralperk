@@ -7,7 +7,7 @@ export async function POST() {
   try {
     // 1. Get Access Token
     const tokenRes = await fetch(
-      "https://api.phonepe.com/apis/identity-manager/v1/oauth/token",
+      "https://api-preprod.phonepe.com/apis/pg-sandbox/v1/oauth/token",
       {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -59,14 +59,17 @@ export async function POST() {
     };
 
     // 3. Send the checkout request
-    const res = await fetch("https://api.phonepe.com/apis/pg/checkout/v2/pay", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `O-Bearer ${accessToken}`,
-      },
-      body: JSON.stringify(paymentBody),
-    });
+    const res = await fetch(
+      "https://api-preprod.phonepe.com/apis/pg-sandbox/checkout/v2/pay",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `O-Bearer ${accessToken}`,
+        },
+        body: JSON.stringify(paymentBody),
+      }
+    );
 
     const data = await res.json();
 

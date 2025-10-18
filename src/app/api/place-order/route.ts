@@ -18,8 +18,7 @@ export async function POST(req: NextRequest) {
   try {
     // Check customer authentication
     const customerAuth = await checkCustomerAuth(req);
-    console.log("Callback function hit", req.body);
-
+    console.log("callback reached", String(req.body));
     if (!customerAuth.success) {
       logSecurityEvent("ORDER_CUSTOMER_AUTH_FAILED", req, {
         error: customerAuth.error,
